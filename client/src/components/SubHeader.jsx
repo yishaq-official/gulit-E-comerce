@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { FaChevronDown, FaBars } from 'react-icons/fa';
+import { PRODUCT_CATEGORIES } from '../constants/categories';
 
 const SubHeader = () => {
-  const categories = ["Electronics", "Clothes", "Home Utility", "Fashion", "Agriculture", "Handicrafts"];
+  const categories = PRODUCT_CATEGORIES;
   
   // State to manage dropdown visibility
   const [isOpen, setIsOpen] = useState(false);
@@ -40,7 +41,7 @@ const SubHeader = () => {
                 {categories.map((cat) => (
                   <Link 
                     key={cat} 
-                    to={`/category/${cat.toLowerCase()}`} 
+                    to={`/category/${encodeURIComponent(cat.toLowerCase())}`} 
                     className="block px-5 py-2.5 text-sm font-medium text-gray-600 dark:text-gray-200 hover:bg-gray-50 dark:hover:bg-slate-700 hover:text-red-600 dark:hover:text-red-300 transition-colors"
                   >
                     {cat}
@@ -56,7 +57,7 @@ const SubHeader = () => {
           {categories.map((cat) => (
             <Link 
               key={cat} 
-              to={`/category/${cat.toLowerCase()}`} 
+              to={`/category/${encodeURIComponent(cat.toLowerCase())}`} 
               className="text-sm font-bold text-gray-600 dark:text-gray-200 hover:text-red-600 dark:hover:text-red-300 transition-colors whitespace-nowrap"
             >
               {cat}

@@ -96,6 +96,8 @@ const App = () => {
           <Route path="/forgot-password" element={<ForgotPasswordScreen />} />
           <Route path="/reset-password/:token" element={<ResetPasswordScreen />} />
           <Route path="/product/:id" element={<ProductDetailScreen />} />
+          <Route path="/cart" element={<CartScreen />} />
+          <Route path="/category/:categoryName" element={<CategoryScreen />} />
 
           {/* 🔒 Buyer Routes after login */}
           <Route path="" element={<PrivateRoute />}>
@@ -104,8 +106,6 @@ const App = () => {
             <Route path="/payment" element={<PaymentScreen />} />
             <Route path="/placeorder" element={<PlaceOrderScreen />} />
             <Route path="/order/:id" element={<OrderScreen />} />
-            <Route path="/cart" element={<CartScreen />} />
-            <Route path="/category/:categoryName" element={<CategoryScreen />} />
           </Route>
 
         </Route>

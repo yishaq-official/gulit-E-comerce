@@ -166,8 +166,15 @@ const getSellerSettings = async (req, res) => {
   if (!settings) {
     settings = await SellerSettings.create(buildDefaultSettings(seller, adminMetrics));
   } else {
-    settings.adminControlled = adminMetrics;
-    await settings.save();
+    const current = settings.adminControlled || {};
+    const changed =
+      current.totalOrders !== adminMetrics.totalOrders ||
+      current.sellerLevel !== adminMetrics.sellerLevel ||
+      current.commissionPercentage !== adminMetrics.commissionPercentage;
+    if (changed) {
+      settings.adminControlled = adminMetrics;
+      await settings.save();
+    }
   }
 
   res.json(settings);
@@ -274,14 +281,18 @@ const updateSellerSettings = async (req, res) => {
     if (business.mobileMoneyNumber !== undefined) settings.businessInfo.mobileMoneyNumber = business.mobileMoneyNumber;
 
     if (business.bankAccountDetails) {
+      seller.bankDetails = seller.bankDetails || {};
       if (business.bankAccountDetails.bankName !== undefined) {
         settings.businessInfo.bankAccountDetails.bankName = business.bankAccountDetails.bankName;
+        seller.bankDetails.bankName = business.bankAccountDetails.bankName;
       }
       if (business.bankAccountDetails.accountNumber !== undefined) {
         settings.businessInfo.bankAccountDetails.accountNumber = business.bankAccountDetails.accountNumber;
+        seller.bankDetails.accountNumber = business.bankAccountDetails.accountNumber;
       }
       if (business.bankAccountDetails.accountHolderName !== undefined) {
         settings.businessInfo.bankAccountDetails.accountHolderName = business.bankAccountDetails.accountHolderName;
+        seller.bankDetails.accountHolderName = business.bankAccountDetails.accountHolderName;
       }
     }
   }

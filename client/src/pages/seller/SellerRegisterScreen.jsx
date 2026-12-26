@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { useSellerRegisterMutation } from '../../store/slices/sellersApiSlice';
 import { useSellerGoogleIdentityMutation } from '../../store/slices/sellersApiSlice';
-import { FaStore, FaUserTie, FaFileAlt, FaUpload, FaSpinner, FaGoogle } from 'react-icons/fa';
+import { FaStore, FaUserTie, FaFileAlt, FaUpload, FaSpinner } from 'react-icons/fa';
 
 const SellerRegisterScreen = () => {
   const navigate = useNavigate();
@@ -51,11 +51,6 @@ const SellerRegisterScreen = () => {
             setEmail((prev) => prev || res.email);
             setGoogleCredential(response.credential);
             setGoogleLinked(true);
-            if (!password && !confirmPassword) {
-              const autoPass = `Gulit_${Math.random().toString(36).slice(2, 10)}!`;
-              setPassword(autoPass);
-              setConfirmPassword(autoPass);
-            }
             toast.success('Google account linked. Continue with business and KYC details.');
           } catch (err) {
             toast.error(err?.data?.message || err.error);
@@ -88,7 +83,7 @@ const SellerRegisterScreen = () => {
     script.dataset.googleIdentity = 'true';
     script.onload = initGoogle;
     document.body.appendChild(script);
-  }, [confirmPassword, googleClientId, password, sellerGoogleIdentity]);
+  }, [googleClientId, sellerGoogleIdentity]);
 
   const submitHandler = async (e) => {
     e.preventDefault();
@@ -149,21 +144,17 @@ const SellerRegisterScreen = () => {
         </div>
 
         <form onSubmit={submitHandler} className="space-y-8">
-          <div className="bg-[#1e293b] p-6 rounded-3xl border border-gray-800 shadow-xl">
-            <h3 className="text-lg font-bold text-white mb-3">Quick Start with Google</h3>
-            {googleClientId ? (
+          {googleClientId && (
+            <div className="bg-[#1e293b] p-6 rounded-3xl border border-gray-800 shadow-xl">
+              <h3 className="text-lg font-bold text-white mb-3">Quick Start with Google</h3>
               <div className="flex justify-center md:justify-start">
                 <div ref={googleBtnRef} className={loadingGoogleIdentity ? 'opacity-60 pointer-events-none' : ''} />
               </div>
-            ) : (
-              <button type="button" className="w-full md:w-auto bg-white text-gray-500 border border-gray-300 px-4 py-3 rounded-xl font-bold inline-flex items-center gap-2">
-                <FaGoogle className="text-red-500" /> Set VITE_GOOGLE_CLIENT_ID to enable Google registration
-              </button>
-            )}
-            {googleLinked && (
-              <p className="text-green-400 text-sm font-bold mt-3">Google account linked for this registration.</p>
-            )}
-          </div>
+              {googleLinked && (
+                <p className="text-green-400 text-sm font-bold mt-3">Google account linked for this registration.</p>
+              )}
+            </div>
+          )}
           
           {/* =======================================
               SECTION 1: Personal Information

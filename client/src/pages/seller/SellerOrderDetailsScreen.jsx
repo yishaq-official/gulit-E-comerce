@@ -15,11 +15,11 @@ const SellerOrderDetailsScreen = () => {
 
   const deliverHandler = async () => {
     try {
-      await deliverOrder(orderId);
+      await deliverOrder(orderId).unwrap();
       refetch(); // Refresh the page data
       toast.success('Order marked as delivered!');
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(err?.data?.message || err.error || 'Failed to mark order as delivered');
     }
   };
 

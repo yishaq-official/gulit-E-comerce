@@ -143,7 +143,7 @@ const ProductDetailScreen = () => {
                    ))}
                  </div>
                  <span className="text-sm font-bold text-gray-500 underline underline-offset-4 cursor-pointer hover:text-gray-900">
-                   {product.rating.toFixed(1)} ({product.numReviews} Reviews)
+                   {Number(product.rating || 0).toFixed(1)} ({product.numReviews || 0} Reviews)
                  </span>
               </div>
 
@@ -200,7 +200,7 @@ const ProductDetailScreen = () => {
                         onChange={(e) => setQty(Number(e.target.value))}
                         className="bg-white border border-gray-200 rounded-xl px-4 py-2 font-bold focus:outline-none focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none w-24"
                       >
-                        {[...Array(product.countInStock).keys()].map((x) => (
+                        {[...Array(Math.min(Number(product.countInStock) || 0, 20)).keys()].map((x) => (
                           <option key={x + 1} value={x + 1}>{x + 1}</option>
                         ))}
                       </select>
@@ -268,7 +268,7 @@ const ProductDetailScreen = () => {
                 <div>
                   <label className="block text-xs font-bold text-gray-400 uppercase mb-2">Comment</label>
                   <textarea 
-                    row="3"
+                    rows={3}
                     value={comment}
                     onChange={(e) => setComment(e.target.value)}
                     required

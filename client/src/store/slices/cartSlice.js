@@ -1,10 +1,16 @@
 import { createSlice } from '@reduxjs/toolkit';
 // 👇 Import the helper
 import { updateCart } from '../../utils/cartUtils';
+import { readJSON } from '../../utils/safeStorage';
 
-const initialState = localStorage.getItem('cart')
-  ? JSON.parse(localStorage.getItem('cart'))
-  : { cartItems: [], shippingAddress: {}, paymentMethod: 'Chapa' }; // Default to Chapa
+const defaultCart = { cartItems: [], shippingAddress: {}, paymentMethod: 'Chapa' };
+const storedCart = readJSON('cart', defaultCart);
+const initialState = {
+  ...defaultCart,
+  ...storedCart,
+  cartItems: Array.isArray(storedCart?.cartItems) ? storedCart.cartItems : [],
+  shippingAddress: storedCart?.shippingAddress && typeof storedCart.shippingAddress === 'object' ? storedCart.shippingAddress : {},
+};
 
 const cartSlice = createSlice({
   name: 'cart',

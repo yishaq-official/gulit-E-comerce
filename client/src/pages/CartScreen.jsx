@@ -10,6 +10,7 @@ const CartScreen = () => {
   const dispatch = useDispatch();
 
   const cart = useSelector((state) => state.cart);
+  const { userInfo } = useSelector((state) => state.auth);
   const { cartItems } = cart;
 
   const addToCartHandler = async (product, qty) => {
@@ -21,7 +22,11 @@ const CartScreen = () => {
   };
 
   const checkoutHandler = () => {
-    navigate('/login?redirect=/shipping');
+    if (userInfo) {
+      navigate('/shipping');
+    } else {
+      navigate('/login?redirect=/shipping');
+    }
   };
 
   // 💰 NEW: Calculate total savings across all discounted items in the cart
@@ -94,7 +99,7 @@ const CartScreen = () => {
                           onChange={(e) => addToCartHandler(item, Number(e.target.value))}
                           className="bg-gray-50 border border-gray-200 rounded-xl px-4 py-2 font-bold text-gray-700 focus:outline-none focus:border-red-500"
                         >
-                          {[...Array(item.countInStock).keys()].map((x) => (
+                          {[...Array(Math.min(Math.max(Number(item.countInStock) || 1, 1), 20)).keys()].map((x) => (
                             <option key={x + 1} value={x + 1}>
                               {x + 1}
                             </option>

@@ -11,21 +11,23 @@ const AccountMenu = () => {
   const dropdownRef = useRef(null);
   
   const { userInfo } = useSelector((state) => state.auth);
+  const { adminInfo } = useSelector((state) => state.adminAuth);
   const dispatch = useDispatch();
   const navigate = useNavigate();
 
   const [logoutApiCall] = useLogoutMutation();
 
-  // 🚪 Logout Handler
+  // 🚪 Logout Handler (always clears local session even if server call fails)
   const logoutHandler = async () => {
     try {
-      await logoutApiCall().unwrap(); // Tell server to clear cookie
-      dispatch(logout()); // Clear local Redux state
+      await logoutApiCall().unwrap();
+    } catch (err) {
+      console.error(err);
+    } finally {
+      dispatch(logout());
       setIsOpen(false);
       navigate('/login');
       toast.success('Logged out successfully');
-    } catch (err) {
-      console.error(err);
     }
   };
 
@@ -49,11 +51,11 @@ const AccountMenu = () => {
       >
         <div className="w-8 h-8 rounded-full bg-green-100 flex items-center justify-center text-green-600 border border-green-200">
            {/* Initials of user */}
-           <span className="font-black text-sm">{userInfo.name.charAt(0).toUpperCase()}</span>
+           <span className="font-black text-sm">{(userInfo?.name || 'U').charAt(0).toUpperCase()}</span>
         </div>
         <div className="hidden md:flex flex-col items-start leading-none">
           <span className="text-[10px] text-gray-400 font-bold uppercase tracking-wider">Welcome</span>
-          <span className="text-sm font-bold text-gray-700">{userInfo.name.split(' ')[0]}</span>
+          <span className="text-sm font-bold text-gray-700">{(userInfo?.name || 'User').split(' ')[0]}</span>
         </div>
         <FaChevronDown size={10} className={`text-gray-400 transition-transform duration-300 ${isOpen ? 'rotate-180' : ''}`} />
       </button>
@@ -85,9 +87,9 @@ const AccountMenu = () => {
           </Link>
 
           {/* Admin Dashboard Link (Only shows if admin) */}
-          {userInfo.role === 'admin' && (
+          {userInfo?.role === 'admin' && (
             <Link 
-              to="/admin/dashboard" 
+              to={adminInfo?.role === 'admin' ? '/admin/dashboard' : '/admin/login'} 
               onClick={() => setIsOpen(false)}
               className="flex items-center gap-3 px-4 py-3 text-sm font-bold text-blue-600 hover:bg-blue-50 transition-colors"
             >

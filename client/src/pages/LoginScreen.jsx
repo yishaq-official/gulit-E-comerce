@@ -4,7 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useLoginMutation, useGoogleAuthMutation } from '../store/slices/usersApiSlice';
 import { setCredentials } from '../store/slices/authSlice';
 import { toast } from 'react-toastify';
-import { FaGoogle, FaEnvelope, FaLock } from 'react-icons/fa';
+import { FaEnvelope, FaLock } from 'react-icons/fa';
+import { sanitizeRedirect } from '../utils/urlUtils';
 import logo from '../assets/gulit.png';
 
 const LoginScreen = () => {
@@ -17,7 +18,7 @@ const LoginScreen = () => {
 
   // Redirect logic: If user was trying to buy, go back there after login
   const sp = new URLSearchParams(search);
-  const redirect = sp.get('redirect') || '/';
+  const redirect = sanitizeRedirect(sp.get('redirect'), '/');
 
   const [login, { isLoading }] = useLoginMutation();
   const [googleAuth, { isLoading: loadingGoogle }] = useGoogleAuthMutation();
@@ -162,32 +163,27 @@ const LoginScreen = () => {
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="relative my-8">
-            <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-              <span className="px-4 bg-white text-gray-500 font-medium">Or continue with</span>
-            </div>
-          </div>
-
           {/* Google Button */}
-          {googleClientId ? (
-            <div className="flex justify-center">
-              <div ref={googleBtnRef} className={loadingGoogle ? 'opacity-60 pointer-events-none' : ''} />
-            </div>
-          ) : (
-            <button type="button" className="w-full flex items-center justify-center gap-3 bg-white border-2 border-gray-100 text-gray-400 py-3.5 rounded-xl font-bold transition-all">
-              <FaGoogle className="text-red-500" />
-              <span>Set VITE_GOOGLE_CLIENT_ID to enable Google Sign-in</span>
-            </button>
+          {googleClientId && (
+            <>
+              <div className="relative my-8">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-200"></div>
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-4 bg-white text-gray-500 font-medium">Or continue with</span>
+                </div>
+              </div>
+              <div className="flex justify-center">
+                <div ref={googleBtnRef} className={loadingGoogle ? 'opacity-60 pointer-events-none' : ''} />
+              </div>
+            </>
           )}
           
           {/* Seller Link */}
            <div className="mt-8 text-center border-t border-gray-50 pt-6">
              <p className="text-xs text-gray-400 font-bold uppercase tracking-widest mb-2">Want to sell on Gulit?</p>
-             <Link to="/seller-landing" className="text-green-600 font-bold hover:underline text-sm">
+             <Link to="/sell" className="text-green-600 font-bold hover:underline text-sm">
                 Open your shop here
              </Link>
            </div>

@@ -4,7 +4,8 @@ import { useDispatch, useSelector } from 'react-redux';
 import { useRegisterMutation, useGoogleAuthMutation } from '../store/slices/usersApiSlice';
 import { setCredentials } from '../store/slices/authSlice';
 import { toast } from 'react-toastify';
-import { FaUser, FaEnvelope, FaLock, FaGoogle } from 'react-icons/fa';
+import { FaUser, FaEnvelope, FaLock } from 'react-icons/fa';
+import { sanitizeRedirect } from '../utils/urlUtils';
 import logo from '../assets/gulit.png';
 
 const RegisterScreen = () => {
@@ -17,7 +18,7 @@ const RegisterScreen = () => {
   const navigate = useNavigate();
   const { search } = useLocation();
   const sp = new URLSearchParams(search);
-  const redirect = sp.get('redirect') || '/';
+  const redirect = sanitizeRedirect(sp.get('redirect'), '/');
 
   const [register, { isLoading }] = useRegisterMutation();
   const [googleAuth, { isLoading: loadingGoogle }] = useGoogleAuthMutation();
@@ -191,24 +192,20 @@ const RegisterScreen = () => {
             </button>
           </form>
 
-          <div className="relative my-6">
-            <div className="absolute inset-0 flex items-center">
-               <div className="w-full border-t border-gray-200"></div>
-            </div>
-            <div className="relative flex justify-center text-sm">
-               <span className="px-4 bg-white text-gray-500 font-medium">Or join with</span>
-            </div>
-          </div>
-
-          {googleClientId ? (
-            <div className="flex justify-center">
-              <div ref={googleBtnRef} className={loadingGoogle ? 'opacity-60 pointer-events-none' : ''} />
-            </div>
-          ) : (
-            <button type="button" className="w-full flex items-center justify-center gap-3 bg-white border-2 border-gray-100 text-gray-400 py-3 rounded-xl font-bold transition-all">
-              <FaGoogle className="text-red-500" />
-              <span>Set VITE_GOOGLE_CLIENT_ID to enable Google Sign-up</span>
-            </button>
+          {googleClientId && (
+            <>
+              <div className="relative my-6">
+                <div className="absolute inset-0 flex items-center">
+                  <div className="w-full border-t border-gray-200"></div>
+                </div>
+                <div className="relative flex justify-center text-sm">
+                  <span className="px-4 bg-white text-gray-500 font-medium">Or join with</span>
+                </div>
+              </div>
+              <div className="flex justify-center">
+                <div ref={googleBtnRef} className={loadingGoogle ? 'opacity-60 pointer-events-none' : ''} />
+              </div>
+            </>
           )}
         </div>
       </div>

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { toast } from 'react-toastify';
 import { FaArrowLeft, FaSave, FaBoxOpen, FaImage, FaSpinner, FaCloudUploadAlt, FaTimesCircle, FaTag } from 'react-icons/fa';
@@ -10,6 +10,7 @@ import {
 } from '../../store/slices/sellerProductsApiSlice';
 // 👇 FIX: Import BASE_URL
 import { BASE_URL } from '../../store/slices/apiSlice';
+import { PRODUCT_CATEGORIES } from '../../constants/categories';
 
 const SellerProductEditScreen = () => {
   const { id: productId } = useParams();
@@ -29,7 +30,18 @@ const SellerProductEditScreen = () => {
   const [selectedFiles, setSelectedFiles] = useState([]); 
   const [previewUrls, setPreviewUrls] = useState([]); 
   const [uploadedImagePaths, setUploadedImagePaths] = useState([]); 
-  const [isUploading, setIsUploading] = useState(false); 
+  const [isUploading, setIsUploading] = useState(false);
+  const previewUrlsRef = useRef([]);
+
+  useEffect(() => {
+    previewUrlsRef.current = previewUrls;
+  }, [previewUrls]);
+
+  useEffect(() => {
+    return () => {
+      previewUrlsRef.current.forEach((url) => URL.revokeObjectURL(url));
+    };
+  }, []);
 
   // 3. RTK Query Hooks
   const [createProduct, { isLoading: loadingCreate }] = useCreateSellerProductMutation();
@@ -118,6 +130,14 @@ const SellerProductEditScreen = () => {
     }
 
     // Validation
+    if (price <= 0) {
+      toast.error('Selling price must be greater than 0.');
+      return;
+    }
+    if (originalPrice > 0 && originalPrice <= price) {
+      toast.error('Original price must be greater than selling price (or 0 for no discount).');
+      return;
+    }
     if (finalImagePaths.length === 0) {
       toast.error('Please upload at least one product image.');
       return;
@@ -200,12 +220,9 @@ const SellerProductEditScreen = () => {
             <div className="md:col-span-2">
               <label className="block text-sm font-bold text-gray-400 mb-2">Category</label>
               <select value={category} onChange={(e) => setCategory(e.target.value)} className="w-full bg-[#0f172a] border border-gray-700 rounded-xl px-4 py-3.5 text-white focus:outline-none focus:border-green-500 transition-colors">
-                  <option value="Electronics">Electronics</option>
-                  <option value="Clothing">Clothing</option>
-                  <option value="Home & Kitchen">Home & Kitchen</option>
-                  <option value="Books">Books</option>
-                  <option value="Beauty">Beauty</option>
-                  <option value="Other">Other</option>
+                {PRODUCT_CATEGORIES.map((cat) => (
+                  <option key={cat} value={cat}>{cat}</option>
+                ))}
               </select>
             </div>
         </div>
@@ -243,7 +260,7 @@ const SellerProductEditScreen = () => {
                  <label className="aspect-square bg-[#0f172a] hover:bg-gray-800 border-2 border-dashed border-gray-700 hover:border-green-500 text-gray-500 hover:text-green-500 rounded-xl flex flex-col items-center justify-center cursor-pointer transition-all">
                  <FaCloudUploadAlt className="text-3xl mb-2" />
                  <span className="text-xs font-bold">Add Image</span>
-                 <input type="file" multiple accept="image/*" onChange={handleFileChange} className="hidden" />
+                 <input type="file" multiple accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={handleFileChange} className="hidden" />
                </label>
             )}
           </div>

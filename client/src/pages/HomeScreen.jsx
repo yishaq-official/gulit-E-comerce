@@ -18,9 +18,15 @@ const HomeScreen = () => {
         <div className="flex items-end justify-between mb-8">
           <div>
             <span className="text-green-500 font-black text-sm uppercase tracking-[0.3em]">Fresh Market</span>
-            <h2 className="text-4xl font-black text-gray-900">Latest Arrivals</h2>
+            <h2 className="text-4xl font-black text-gray-900">
+              {keyword ? `Results for "${keyword}"` : 'Latest Arrivals'}
+            </h2>
           </div>
-          <button className="text-gray-400 font-bold hover:text-green-500 transition-colors">View All</button>
+          {keyword && (
+            <Link to="/" className="text-gray-400 font-bold hover:text-green-500 transition-colors">
+              View All
+            </Link>
+          )}
         </div>
 
         {isLoading ? (
@@ -28,6 +34,10 @@ const HomeScreen = () => {
         ) : error ? (
           <div className="bg-red-50 text-red-500 p-6 rounded-2xl border border-red-100 font-bold">
             {error?.data?.message || error.error}
+          </div>
+        ) : !products || products.length === 0 ? (
+          <div className="bg-white text-gray-500 p-12 rounded-2xl border border-gray-100 text-center font-medium">
+            No products found{keyword ? ` matching "${keyword}"` : ''}.
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-10">

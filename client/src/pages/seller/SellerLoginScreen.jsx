@@ -198,28 +198,18 @@ const SellerLoginScreen = () => {
             </button>
           </form>
 
-          {/* Divider */}
-          <div className="mt-8 flex items-center">
-            <div className="flex-grow border-t border-gray-700"></div>
-            <span className="flex-shrink-0 mx-4 text-gray-500 text-sm font-medium">Or continue with</span>
-            <div className="flex-grow border-t border-gray-700"></div>
-          </div>
-
-          {/* Google Sign In Button */}
-          <div className="mt-6">
-            {googleClientId ? (
-              <div className="flex justify-center">
+          {googleClientId && (
+            <>
+              <div className="mt-8 flex items-center">
+                <div className="flex-grow border-t border-gray-700"></div>
+                <span className="flex-shrink-0 mx-4 text-gray-500 text-sm font-medium">Or continue with</span>
+                <div className="flex-grow border-t border-gray-700"></div>
+              </div>
+              <div className="mt-6 flex justify-center">
                 <div ref={googleBtnRef} className={loadingGoogle ? 'opacity-60 pointer-events-none' : ''} />
               </div>
-            ) : (
-              <button
-                type="button"
-                className="w-full bg-white text-gray-400 font-bold text-lg py-3.5 rounded-xl border border-gray-200 shadow-sm flex items-center justify-center gap-3"
-              >
-                <FaGoogle className="text-red-500 text-xl" /> Set VITE_GOOGLE_CLIENT_ID to enable Google Sign-in
-              </button>
-            )}
-          </div>
+            </>
+          )}
 
           <div className="mt-8 text-center border-t border-gray-700/50 pt-6">
             <p className="text-gray-400 text-sm font-medium">

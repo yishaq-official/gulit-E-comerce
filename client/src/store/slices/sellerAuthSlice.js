@@ -1,10 +1,9 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { readJSON } from '../../utils/safeStorage';
 
 // Check if a seller is already logged in from a previous session
 const initialState = {
-  sellerInfo: localStorage.getItem('sellerInfo')
-    ? JSON.parse(localStorage.getItem('sellerInfo'))
-    : null,
+  sellerInfo: readJSON('sellerInfo', null),
 };
 
 const sellerAuthSlice = createSlice({

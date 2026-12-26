@@ -17,14 +17,14 @@ const Header = () => {
       {/* 🇪🇹 Top Cultural Ribbon */}
       <div className="h-1.5 bg-tibeb-pattern bg-repeat-x w-full border-b border-black/10 dark:border-white/10 opacity-80"></div>
       
-      <div className="container mx-auto py-3 px-6 flex items-center justify-between">
+      <div className="container mx-auto py-3 px-6 flex items-center justify-between gap-4">
         
         {/* LOGO */}
-        <Link to="/" className="flex items-center gap-3 group">
+        <Link to="/" className="flex items-center gap-3 group flex-shrink-0">
           <img 
             src={logo} 
             alt="Gulit Logo" 
-            className="h-24 w-auto transition-transform group-hover:scale-105 drop-shadow-sm" 
+            className="h-12 w-auto transition-transform group-hover:scale-105 drop-shadow-sm" 
           />
           <div className="flex flex-col justify-center">
             <span className="text-2xl font-black text-green-500 leading-none tracking-tight">GULIT</span>
@@ -32,7 +32,7 @@ const Header = () => {
           </div>
         </Link>
 
-        {/* SEARCH BAR (Middle) */}
+        {/* SEARCH BAR (Desktop) */}
         <div className="flex-grow max-w-lg mx-12 hidden md:block">
            <SearchBox /> 
         </div>
@@ -40,7 +40,7 @@ const Header = () => {
         {/* ICONS (Right) */}
         <div className="flex items-center gap-4 md:gap-6">
            <ThemeToggle />
-           <Link to="/cart" className="text-gray-600 dark:text-gray-200 hover:text-green-500 relative transition-colors">
+           <Link to="/cart" aria-label="Shopping cart" className="text-gray-600 dark:text-gray-200 hover:text-green-500 relative transition-colors">
               <FaShoppingCart size={24} />
               {cartItems.length > 0 && (
                  <span className="absolute -top-2 -right-2 bg-red-500 text-white text-[10px] font-bold rounded-full h-5 w-5 flex items-center justify-center border-2 border-white dark:border-slate-900">
@@ -59,6 +59,10 @@ const Header = () => {
              </Link>
            )}
         </div>
+      </div>
+      {/* SEARCH BAR (Mobile) */}
+      <div className="px-4 pb-3 md:hidden">
+        <SearchBox />
       </div>
       <SubHeader />
     </header>

@@ -23,15 +23,14 @@ const OrderScreen = () => {
   // 3. Fake Payment Handler
   const successPaymentHandler = async () => {
     try {
-      // Simulate Chapa response
-      await payOrder({ 
-        orderId, 
-        details: { id: 'FAKE_CHAPA_ID', status: 'COMPLETED', email_address: order.user.email, update_time: Date.now() } 
-      });
-      refetch(); // Reload page data to show "Paid" status
+      await payOrder({
+        orderId,
+        details: { id: `MOCK_CHAPA_${orderId}`, status: 'COMPLETED', email_address: order.user?.email || '', update_time: Date.now() },
+      }).unwrap();
+      refetch();
       toast.success('Payment Successful!');
     } catch (err) {
-      toast.error(err?.data?.message || err.error);
+      toast.error(err?.data?.message || err.error || 'Payment failed');
     }
   };
 
@@ -98,8 +97,11 @@ const OrderScreen = () => {
                   <FaMapMarkerAlt className="text-green-500"/> Shipping
                </h2>
                <p className="text-gray-600 mb-4">
-                 <strong className="text-gray-900">Name:</strong> {order.user.name} <br/>
-                 <strong className="text-gray-900">Email:</strong> <a href={`mailto:${order.user.email}`} className="underline">{order.user.email}</a> <br/>
+                 <strong className="text-gray-900">Name:</strong> {order.user?.name || 'N/A'} <br/>
+                 <strong className="text-gray-900">Email:</strong>{' '}
+                 {order.user?.email ? (
+                   <a href={`mailto:${order.user.email}`} className="underline">{order.user.email}</a>
+                 ) : 'N/A'} <br/>
                  <strong className="text-gray-900">Phone:</strong> {order.shippingAddress.phoneNumber} <br/>
                  <strong className="text-gray-900">Address:</strong> {order.shippingAddress.address}, {order.shippingAddress.city}, {order.shippingAddress.country}
                </p>

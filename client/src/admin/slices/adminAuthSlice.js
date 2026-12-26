@@ -1,9 +1,8 @@
 import { createSlice } from '@reduxjs/toolkit';
+import { readJSON } from '../../utils/safeStorage';
 
 const initialState = {
-  adminInfo: localStorage.getItem('adminInfo')
-    ? JSON.parse(localStorage.getItem('adminInfo'))
-    : null,
+  adminInfo: readJSON('adminInfo', null),
 };
 
 const adminAuthSlice = createSlice({

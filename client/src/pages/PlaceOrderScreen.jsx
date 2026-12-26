@@ -136,7 +136,7 @@ const PlaceOrderScreen = () => {
               <button 
                 type="button"
                 className="w-full bg-green-500 hover:bg-green-600 text-white py-4 rounded-xl font-black text-lg shadow-lg shadow-green-200 mt-6 transition-all disabled:bg-gray-300"
-                disabled={cart.cartItems === 0 || isLoading}
+                disabled={cart.cartItems.length === 0 || isLoading}
                 onClick={placeOrderHandler}
               >
                  {isLoading ? <Loader /> : 'Place Order'}

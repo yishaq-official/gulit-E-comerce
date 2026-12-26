@@ -4,7 +4,7 @@ import { useSelector } from 'react-redux';
 
 const AdminRoute = () => {
   const { adminInfo } = useSelector((state) => state.adminAuth);
-  return adminInfo ? <Outlet /> : <Navigate to="/admin/login" replace />;
+  return adminInfo && adminInfo.role === 'admin' ? <Outlet /> : <Navigate to="/admin/login" replace />;
 };
 
 export default AdminRoute;
