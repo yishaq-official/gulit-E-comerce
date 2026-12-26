@@ -22,7 +22,7 @@ const platformUpdateRoutes = require('./routes/platformUpdateRoutes');
 dotenv.config();
 
 // Validate critical environment variables before starting
-const REQUIRED_ENV_VARS = ['DATABASE_URL', 'JWT_SECRET', 'PORT'];
+const REQUIRED_ENV_VARS = ['DATABASE_URL', 'JWT_SECRET'];
 const missingEnv = REQUIRED_ENV_VARS.filter((name) => !process.env[name]);
 if (missingEnv.length > 0) {
   console.error(`Missing required environment variables: ${missingEnv.join(', ')}`);
@@ -30,7 +30,10 @@ if (missingEnv.length > 0) {
 }
 
 const app = express();
-const PORT = process.env.PORT;
+const PORT = process.env.PORT || 3000;
+
+// Trust first reverse proxy (Render/Railway/Nginx) so rate limiting uses the real client IP
+app.set('trust proxy', 1);
 
 // CORS allowlist (comma-separated CLIENT_URL env var; defaults to local Vite dev server outside production)
 const allowedOrigins = (process.env.CLIENT_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'))
@@ -97,6 +100,15 @@ app.use(
   express.static(path.join(__dirname, '/uploads'))
 );
 
+// Health check endpoints for hosting platforms (Render, etc.)
+app.get('/', (req, res) => {
+  return res.status(200).json({ status: 'ok', service: 'gulit-api' });
+});
+
+app.get('/health', (req, res) => {
+  return res.status(200).json({ status: 'ok', uptime: process.uptime() });
+});
+
 // JSON 404 handler for unknown API routes
 app.use('/api', (req, res) => {
   return res.status(404).json({ message: `API route not found: ${req.method} ${req.originalUrl}` });
@@ -148,7 +160,7 @@ app.use((err, req, res, next) => {
 const startServer = async () => {
   try {
     await connectDB();
-    app.listen(PORT, () => {
+    app.listen(PORT, '0.0.0.0', () => {
       console.log(`backend is listening successfully at PORT ${PORT}.`);
     });
   } catch (err) {
