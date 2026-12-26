@@ -1,6 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 const Seller = require('../models/sellerModel');
+const Product = require('../models/productModel');
+const Order = require('../models/orderModel');
 const { generateToken } = require('./authController');
 const SellerWalletTransaction = require('../models/sellerWalletTransactionModel');
 const crypto = require('crypto');
@@ -316,6 +318,90 @@ const getSellerWallet = async (req, res) => {
     res.status(500).json({ message: 'Server Error', error: error.message });
   }
 };
+// @desc    Get seller dashboard KPI summary & recent orders
+// @route   GET /api/sellers/dashboard
+// @access  Private/Seller
+const getSellerDashboard = async (req, res) => {
+  try {
+    const sellerId = req.seller._id;
+    const sellerIdStr = sellerId.toString();
+
+    const [seller, activeProducts, lowStockProducts, ordersAgg, recentOrdersRaw] = await Promise.all([
+      Seller.findById(sellerId).select('walletBalance'),
+      Product.countDocuments({ seller: sellerId, countInStock: { $gt: 0 } }),
+      Product.countDocuments({ seller: sellerId, countInStock: { $gt: 0, $lte: 5 } }),
+      Order.aggregate([
+        { $unwind: '$orderItems' },
+        { $match: { 'orderItems.seller': sellerId } },
+        {
+          $group: {
+            _id: '$_id',
+            isPaid: { $first: '$isPaid' },
+            isDelivered: { $first: '$isDelivered' },
+            sellerRevenue: { $sum: { $ifNull: ['$orderItems.sellerRevenue', 0] } },
+          },
+        },
+        {
+          $group: {
+            _id: null,
+            totalOrders: { $sum: 1 },
+            pendingOrders: {
+              $sum: {
+                $cond: [{ $and: [{ $eq: ['$isPaid', true] }, { $eq: ['$isDelivered', false] }] }, 1, 0],
+              },
+            },
+            totalSales: {
+              $sum: { $cond: [{ $eq: ['$isPaid', true] }, '$sellerRevenue', 0] },
+            },
+          },
+        },
+      ]),
+      Order.find({ 'orderItems.seller': sellerId })
+        .populate('user', 'name')
+        .sort({ createdAt: -1 })
+        .limit(6)
+        .lean(),
+    ]);
+
+    if (!seller) {
+      return res.status(404).json({ message: 'Seller not found' });
+    }
+
+    const stats = ordersAgg[0] || { totalOrders: 0, pendingOrders: 0, totalSales: 0 };
+
+    const recentOrders = recentOrdersRaw.map((order) => {
+      const sellerItems = (order.orderItems || []).filter(
+        (item) => item.seller && item.seller.toString() === sellerIdStr
+      );
+      const total = sellerItems.reduce(
+        (sum, item) => sum + Number(item.sellerRevenue || Number(item.price || 0) * Number(item.qty || 0)),
+        0
+      );
+      const status = order.isDelivered ? 'Delivered' : order.isPaid ? 'Paid / Pending Delivery' : 'Unpaid';
+      return {
+        _id: order._id,
+        date: order.createdAt,
+        customer: order.user?.name || 'Customer',
+        total,
+        status,
+      };
+    });
+
+    return res.json({
+      totalSales: Number(stats.totalSales || 0),
+      totalOrders: Number(stats.totalOrders || 0),
+      pendingOrders: Number(stats.pendingOrders || 0),
+      activeProducts: Number(activeProducts || 0),
+      lowStockProducts: Number(lowStockProducts || 0),
+      walletBalance: Number(seller.walletBalance || 0),
+      recentOrders,
+    });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({ message: 'Failed to load seller dashboard' });
+  }
+};
+
 module.exports = {
   registerSeller,
   authSeller,
@@ -325,4 +411,5 @@ module.exports = {
   resetSellerPassword,
   logoutSeller,
   getSellerWallet,
+  getSellerDashboard,
 };

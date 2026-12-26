@@ -59,6 +59,14 @@ export const sellersApiSlice = apiSlice.injectEndpoints({
       }),
     }),
 
+    getSellerDashboard: builder.query({
+      query: () => ({
+        url: '/api/sellers/dashboard',
+      }),
+      providesTags: ['SellerOrder', 'SellerProduct'],
+      keepUnusedDataFor: 5,
+    }),
+
     getSellerWallet: builder.query({
       query: () => ({
         url: '/api/sellers/wallet',
@@ -122,6 +130,7 @@ export const {
   useSellerResetPasswordMutation,
   useSellerRegisterMutation, 
   useSellerLogoutApiMutation,
+  useGetSellerDashboardQuery,
   useGetSellerWalletQuery,
   useGetSellerSettingsQuery,
   useUpdateSellerSettingsMutation,

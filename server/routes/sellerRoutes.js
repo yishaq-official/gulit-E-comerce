@@ -10,6 +10,7 @@ const {
   resetSellerPassword,
   logoutSeller,
   getSellerWallet,
+  getSellerDashboard,
 } = require('../controllers/sellerController');
 const { getSellerSettings, updateSellerSettings } = require('../controllers/sellerSettingsController');
 const {
@@ -30,6 +31,7 @@ router.post('/google/identity', googleIdentitySeller);
 router.post('/forgot-password', forgotSellerPassword);
 router.post('/reset-password/:token', resetSellerPassword);
 router.post('/logout', logoutSeller);
+router.get('/dashboard', protectSeller, getSellerDashboard);
 router.get('/wallet', protectSeller, getSellerWallet);
 router.route('/settings').get(protectSeller, getSellerSettings).put(protectSeller, updateSellerSettings);
 

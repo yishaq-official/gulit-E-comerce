@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
-import { FaGoogle, FaEnvelope, FaLock, FaShieldAlt } from 'react-icons/fa';
+import { FaEnvelope, FaLock, FaShieldAlt } from 'react-icons/fa';
 import {
   useAdminLoginMutation,
   useAdminGoogleLoginMutation,
@@ -154,18 +154,13 @@ const AdminLoginScreen = () => {
             </button>
           </form>
 
-          <div className="my-6 border-t border-gray-800 pt-6">
-            {googleClientId ? (
+          {googleClientId && (
+            <div className="my-6 border-t border-gray-800 pt-6">
               <div className="flex justify-center">
                 <div ref={googleBtnRef} className={loadingGoogle ? 'opacity-60 pointer-events-none' : ''} />
               </div>
-            ) : (
-              <div className="w-full inline-flex items-center justify-center gap-3 bg-[#0b1220] border border-gray-700 text-gray-400 font-bold py-3.5 rounded-xl">
-                <FaGoogle className="text-red-400" />
-                Google login disabled: set `VITE_GOOGLE_CLIENT_ID`
-              </div>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
