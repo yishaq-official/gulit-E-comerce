@@ -1,41 +1,48 @@
 const multer = require('multer');
 const path = require('path');
+const fs = require('fs');
 const crypto = require('crypto');
 
-// 1. Configure Storage Destination and Filename
+const PRIVATE_KYC_DIR = path.join(__dirname, '..', 'private_uploads', 'kyc');
+const PUBLIC_UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
+
+const ALLOWED_KYC_EXTS = new Set(['.jpg', '.jpeg', '.png', '.pdf']);
+const ALLOWED_KYC_MIMES = new Set(['image/jpeg', 'image/png', 'application/pdf']);
+
+const ensureDir = (dirPath) => {
+  fs.mkdirSync(dirPath, { recursive: true });
+};
+
+// 1. Configure Private Storage Destination and Filename for KYC documents
 const storage = multer.diskStorage({
   destination(req, file, cb) {
-    // Files will be saved in the 'uploads/' directory at the root of your project
-    cb(null, 'uploads/'); 
+    ensureDir(PRIVATE_KYC_DIR);
+    cb(null, PRIVATE_KYC_DIR);
   },
   filename(req, file, cb) {
-    // Format: fieldname-timestamp.extension (e.g., idCardImage-1678901234.pdf)
-    cb(
-      null,
-      `${file.fieldname}-${Date.now()}-${crypto.randomUUID()}${path.extname(file.originalname)}`
-    );
+    const ext = path.extname(file.originalname).toLowerCase();
+    cb(null, `${file.fieldname}-${Date.now()}-${crypto.randomUUID()}${ext}`);
   },
 });
 
-// 2. Validate File Types (Allow Images and PDFs)
+// 2. Validate File Types (Strict allowlist: JPEG, PNG, PDF)
 function checkFileType(file, cb) {
-  // Allowed extensions
-  const filetypes = /jpg|jpeg|png|pdf/;
-  // Check extension
-  const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-  // Check mime type
-  const mimetype = filetypes.test(file.mimetype);
+  const ext = path.extname(file.originalname).toLowerCase();
+  const mime = String(file.mimetype || '').toLowerCase();
 
-  if (extname && mimetype) {
+  if (ALLOWED_KYC_EXTS.has(ext) && ALLOWED_KYC_MIMES.has(mime)) {
     return cb(null, true);
-  } else {
-    cb(new Error('Invalid file type! Only Images and PDFs are allowed.'));
   }
+  return cb(new Error('Invalid file type! Only JPG, PNG images and PDFs are allowed.'));
 }
 
-// 3. Initialize Multer
+// 3. Initialize Multer with size and file-count limits
 const upload = multer({
   storage,
+  limits: {
+    fileSize: 5 * 1024 * 1024, // 5 MB per document
+    files: 3,
+  },
   fileFilter: function (req, file, cb) {
     checkFileType(file, cb);
   },
@@ -49,6 +56,8 @@ const uploadSellerDocs = upload.fields([
   { name: 'taxReceiptImage', maxCount: 1 },
 ]);
 
-const uploadProductImages = upload.array('images', 6);
-
-module.exports = { uploadSellerDocs, uploadProductImages };
+module.exports = {
+  uploadSellerDocs,
+  PRIVATE_KYC_DIR,
+  PUBLIC_UPLOADS_DIR,
+};

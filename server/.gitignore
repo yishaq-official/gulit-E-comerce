@@ -20,6 +20,11 @@ dist-ssr
 .env.*
 !.env.example
 
+# Uploaded files & private KYC documents
+uploads/*
+!uploads/.gitkeep
+private_uploads/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

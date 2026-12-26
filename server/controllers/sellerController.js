@@ -1,9 +1,25 @@
+const fs = require('fs');
+const path = require('path');
 const Seller = require('../models/sellerModel');
 const { generateToken } = require('./authController');
 const SellerWalletTransaction = require('../models/sellerWalletTransactionModel');
 const crypto = require('crypto');
 const { verifyGoogleCredential } = require('../utils/googleAuth');
 const { sendEmail } = require('../utils/emailService');
+
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
+
+const cleanupUploadedFiles = (filesObj) => {
+  if (!filesObj) return;
+  for (const fieldFiles of Object.values(filesObj)) {
+    if (!Array.isArray(fieldFiles)) continue;
+    for (const file of fieldFiles) {
+      if (file?.path) {
+        fs.unlink(file.path, () => {});
+      }
+    }
+  }
+};
 
 // @desc    Register a new seller (with KYC documents)
 // @route   POST /api/sellers
@@ -18,45 +34,61 @@ const registerSeller = async (req, res) => {
     } = req.body;
 
     let resolvedName = name;
-    let resolvedEmail = email;
+    let resolvedEmail = normalizeEmail(email);
     let resolvedPassword = password;
 
     if (googleCredential) {
       const googlePayload = await verifyGoogleCredential(googleCredential);
       resolvedName = googlePayload.name || resolvedName;
-      resolvedEmail = googlePayload.email || resolvedEmail;
+      resolvedEmail = normalizeEmail(googlePayload.email || resolvedEmail);
       // Google registration may not provide manual password.
       resolvedPassword = resolvedPassword || crypto.randomBytes(24).toString('hex');
     }
 
     if (!resolvedName || !resolvedEmail || !resolvedPassword) {
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({ message: 'Name, email, and password are required' });
+    }
+
+    if (!googleCredential && String(resolvedPassword).length < 8) {
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({ message: 'Password must be at least 8 characters' });
     }
 
     // 1. Ensure Multer successfully caught the files
     if (!req.files || !req.files.idCardImage || !req.files.merchantLicenseImage || !req.files.taxReceiptImage) {
+      cleanupUploadedFiles(req.files);
       return res.status(400).json({ message: 'All KYC documents are required (ID, License, Tax Receipt)' });
     }
 
-    // 2. Extract the file paths to save to the database
-    // Multer uses backslashes on Windows, so we replace them with forward slashes for web URLs
-    const idCardImage = req.files.idCardImage[0].path.replace(/\\/g, '/');
-    const merchantLicenseImage = req.files.merchantLicenseImage[0].path.replace(/\\/g, '/');
-    const taxReceiptImage = req.files.taxReceiptImage[0].path.replace(/\\/g, '/');
+    // 2. Store only the generated basename (served strictly via authenticated admin endpoint)
+    const idCardImage = path.basename(req.files.idCardImage[0].filename);
+    const merchantLicenseImage = path.basename(req.files.merchantLicenseImage[0].filename);
+    const taxReceiptImage = path.basename(req.files.taxReceiptImage[0].filename);
 
-    // 3. Check if seller already exists by email OR shop name
-    const sellerExists = await Seller.findOne({ $or: [{ email: resolvedEmail }, { shopName }] });
+    // 3. Check if seller already exists by email, shop name, or national ID
+    const sellerExists = await Seller.findOne({
+      $or: [
+        { email: resolvedEmail },
+        { shopName: String(shopName || '').trim() },
+        { nationalIdNumber: String(nationalIdNumber || '').trim() },
+      ],
+    });
     if (sellerExists) {
-      return res.status(400).json({ message: 'A seller with that email or shop name already exists' });
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({ message: 'A seller with that email, shop name, or national ID already exists' });
     }
 
     // 4. Create the Seller
     const seller = await Seller.create({
-      name: resolvedName,
+      name: String(resolvedName).trim(),
       email: resolvedEmail,
       password: resolvedPassword,
-      phoneNumber, nationalIdNumber,
-      shopName, shopDescription, shopCategory,
+      phoneNumber,
+      nationalIdNumber: String(nationalIdNumber || '').trim(),
+      shopName: String(shopName || '').trim(),
+      shopDescription,
+      shopCategory,
       address: { street, city, postalCode, country },
       kycDocuments: { idCardImage, merchantLicenseImage, taxReceiptImage }
     });
@@ -64,16 +96,21 @@ const registerSeller = async (req, res) => {
     if (seller) {
       // 🛡️ Notice: We DO NOT send a JWT token here. 
       // They cannot log in yet. They must wait for Admin approval.
-      res.status(201).json({
+      return res.status(201).json({
         message: 'Registration successful! Your application has been sent to the Admin for approval.',
         sellerId: seller._id
       });
     } else {
-      res.status(400).json({ message: 'Invalid seller data' });
+      cleanupUploadedFiles(req.files);
+      return res.status(400).json({ message: 'Invalid seller data' });
     }
   } catch (error) {
+    cleanupUploadedFiles(req.files);
+    if (error?.code === 11000) {
+      return res.status(409).json({ message: 'A seller with that email, shop name, or national ID already exists' });
+    }
     console.error(error);
-    res.status(500).json({ message: error.message || 'Server Error' });
+    return res.status(500).json({ message: 'Seller registration failed' });
   }
 };
 
@@ -84,7 +121,7 @@ const registerSeller = async (req, res) => {
 const authSeller = async (req, res) => {
   try {
     const { email, password } = req.body;
-    const seller = await Seller.findOne({ email });
+    const seller = await Seller.findOne({ email: normalizeEmail(email) });
 
     if (seller && (await seller.matchPassword(password))) {
       
@@ -101,7 +138,7 @@ const authSeller = async (req, res) => {
         shopName: seller.shopName,
         isSeller: true, 
         isApproved: seller.isApproved, // 👈 CRUCIAL: Tell frontend their status
-        token: generateToken(seller._id),
+        token: generateToken(seller._id, 'seller'),
       });
     } else {
       res.status(401).json({ message: 'Invalid email or password' });
@@ -136,7 +173,7 @@ const googleLoginSeller = async (req, res) => {
       shopName: seller.shopName,
       isSeller: true,
       isApproved: seller.isApproved,
-      token: generateToken(seller._id),
+      token: generateToken(seller._id, 'seller'),
     });
   } catch (error) {
     return res.status(401).json({ message: error.message || 'Google authentication failed' });
@@ -174,7 +211,7 @@ const forgotSellerPassword = async (req, res) => {
     return res.status(400).json({ message: 'Email is required' });
   }
 
-  const seller = await Seller.findOne({ email });
+  const seller = await Seller.findOne({ email: normalizeEmail(email) });
   if (!seller) {
     return res.json({ message: 'If the account exists, reset instructions have been sent.' });
   }
@@ -214,7 +251,8 @@ const forgotSellerPassword = async (req, res) => {
     seller.resetPasswordToken = '';
     seller.resetPasswordExpires = undefined;
     await seller.save();
-    return res.status(500).json({ message: `Failed to send reset email: ${error.message}` });
+    console.error('Seller password reset email failed:', error.message);
+    return res.status(500).json({ message: 'Failed to send reset email. Please try again later.' });
   }
 
   return res.json({
@@ -232,8 +270,8 @@ const resetSellerPassword = async (req, res) => {
   if (!token || !password) {
     return res.status(400).json({ message: 'Token and new password are required' });
   }
-  if (String(password).length < 6) {
-    return res.status(400).json({ message: 'Password must be at least 6 characters' });
+  if (String(password).length < 8) {
+    return res.status(400).json({ message: 'Password must be at least 8 characters' });
   }
 
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');

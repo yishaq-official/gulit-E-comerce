@@ -1,11 +1,13 @@
 const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
-const axios = require('axios');
 const User = require('../models/userModel');
 const Seller = require('../models/sellerModel');
 const Order = require('../models/orderModel');
 const { generateToken } = require('./authController');
 const { sendEmail } = require('../utils/emailService');
+const { verifyGoogleCredential } = require('../utils/googleAuth');
+
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
 // @desc    Admin login
 // @route   POST /api/admin/auth/login
@@ -17,7 +19,7 @@ const adminLogin = async (req, res) => {
     return res.status(400).json({ message: 'Email and password are required' });
   }
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email: normalizeEmail(email) });
   const hasAdminAccess = Boolean(user && user.role === 'admin');
   if (!hasAdminAccess) {
     return res.status(401).json({ message: 'Invalid admin credentials' });
@@ -33,7 +35,7 @@ const adminLogin = async (req, res) => {
     name: user.name,
     email: user.email,
     role: user.role,
-    token: generateToken(user._id),
+    token: generateToken(user._id, 'user'),
   });
 };
 
@@ -46,7 +48,7 @@ const adminForgotPassword = async (req, res) => {
     return res.status(400).json({ message: 'Email is required' });
   }
 
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email: normalizeEmail(email) });
   // Always return generic success-like response to avoid account enumeration.
   if (!user || user.role !== 'admin') {
     return res.json({ message: 'If the account exists, reset instructions have been sent.' });
@@ -88,7 +90,8 @@ const adminForgotPassword = async (req, res) => {
     user.resetPasswordToken = '';
     user.resetPasswordExpires = undefined;
     await user.save();
-    return res.status(500).json({ message: `Failed to send reset email: ${error.message}` });
+    console.error('Admin password reset email failed:', error.message);
+    return res.status(500).json({ message: 'Failed to send reset email. Please try again later.' });
   }
 
   return res.json({
@@ -106,8 +109,8 @@ const adminResetPassword = async (req, res) => {
   if (!token || !password) {
     return res.status(400).json({ message: 'Token and new password are required' });
   }
-  if (String(password).length < 6) {
-    return res.status(400).json({ message: 'Password must be at least 6 characters' });
+  if (String(password).length < 8) {
+    return res.status(400).json({ message: 'Password must be at least 8 characters' });
   }
 
   const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
@@ -134,41 +137,21 @@ const adminResetPassword = async (req, res) => {
 // @access  Public
 const adminGoogleLogin = async (req, res) => {
   const { credential } = req.body;
-  const googleClientId = process.env.GOOGLE_CLIENT_ID;
 
   if (!credential) {
     return res.status(400).json({ message: 'Google credential token is required' });
   }
-  if (!googleClientId) {
-    return res.status(500).json({ message: 'GOOGLE_CLIENT_ID is not configured on server' });
-  }
 
-  let payload;
+  let googlePayload;
   try {
-    const { data } = await axios.get('https://oauth2.googleapis.com/tokeninfo', {
-      params: { id_token: credential },
-    });
-    payload = data;
+    googlePayload = await verifyGoogleCredential(credential);
   } catch (error) {
-    return res.status(401).json({ message: 'Invalid Google token' });
+    return res.status(401).json({ message: error.message || 'Invalid Google token' });
   }
 
-  if (payload.aud !== googleClientId) {
-    return res.status(401).json({ message: 'Google token audience mismatch' });
-  }
-  if (payload.email_verified !== 'true') {
-    return res.status(401).json({ message: 'Google email is not verified' });
-  }
+  const { email, name, googleId } = googlePayload;
 
-  const email = String(payload.email || '').toLowerCase();
-  const name = payload.name || '';
-  const googleId = payload.sub;
-
-  if (!email || !googleId) {
-    return res.status(401).json({ message: 'Invalid Google payload' });
-  }
-
-  const user = await User.findOne({ email });
+  const user = await User.findOne({ email: normalizeEmail(email) });
   const hasAdminAccess = Boolean(user && user.role === 'admin');
   if (!hasAdminAccess) {
     return res.status(401).json({ message: 'This Google account is not linked to an admin profile' });
@@ -183,7 +166,7 @@ const adminGoogleLogin = async (req, res) => {
     name: user.name,
     email: user.email,
     role: user.role,
-    token: generateToken(user._id),
+    token: generateToken(user._id, 'user'),
   });
 };
 

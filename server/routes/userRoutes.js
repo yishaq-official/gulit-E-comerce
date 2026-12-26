@@ -20,12 +20,7 @@ router.post('/forgot-password', forgotPassword);
 router.post('/reset-password/:token', resetPassword);
 router.post('/logout', logoutUser);
 
-// 🔒 Protected Route (Test)
-router.get('/profile', protect, (req, res) => {
-    res.json(req.user); // Should return Abebe's info if token is valid
-});
-
-
+// 🔒 Protected Route
 router.route('/profile')
     .get(protect, (req, res) => res.json(req.user)) // GET: View Profile
     .put(protect, updateUserProfile);

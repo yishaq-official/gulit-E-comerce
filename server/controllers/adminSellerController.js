@@ -1,9 +1,14 @@
+const path = require('path');
+const fs = require('fs');
 const Seller = require('../models/sellerModel');
 const Product = require('../models/productModel');
 const Order = require('../models/orderModel');
 const SellerWalletTransaction = require('../models/sellerWalletTransactionModel');
 const AdminSellerActivity = require('../models/adminSellerActivityModel');
 const mongoose = require('mongoose');
+const { PRIVATE_KYC_DIR, PUBLIC_UPLOADS_DIR } = require('../middleware/uploadMiddleware');
+
+const ALLOWED_KYC_DOC_TYPES = new Set(['idCardImage', 'merchantLicenseImage', 'taxReceiptImage']);
 
 const logSellerActivity = async ({ sellerId, adminId, action, note = '', metadata = {} }) => {
   await AdminSellerActivity.create({
@@ -1088,10 +1093,57 @@ const getSellerOrdersForAdmin = async (req, res) => {
   });
 };
 
+// @desc    Download/view seller KYC document (Admin only)
+// @route   GET /api/admin/sellers/:id/documents/:docType
+// @access  Private/Admin
+const getSellerDocumentForAdmin = async (req, res) => {
+  const { id, docType } = req.params;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ message: 'Invalid seller id' });
+  }
+  if (!ALLOWED_KYC_DOC_TYPES.has(docType)) {
+    return res.status(400).json({ message: 'Invalid document type' });
+  }
+
+  const seller = await Seller.findById(id).select('kycDocuments');
+  if (!seller) {
+    return res.status(404).json({ message: 'Seller not found' });
+  }
+
+  const storedRef = seller.kycDocuments?.[docType];
+  if (!storedRef) {
+    return res.status(404).json({ message: 'Document not found' });
+  }
+
+  const safeFilename = path.basename(String(storedRef).replace(/\\/g, '/'));
+  const candidateDirs = [PRIVATE_KYC_DIR, PUBLIC_UPLOADS_DIR];
+
+  let resolvedPath = null;
+  for (const baseDir of candidateDirs) {
+    const resolvedBase = path.resolve(baseDir);
+    const candidate = path.resolve(resolvedBase, safeFilename);
+    if (candidate.startsWith(`${resolvedBase}${path.sep}`) && fs.existsSync(candidate)) {
+      resolvedPath = candidate;
+      break;
+    }
+  }
+
+  if (!resolvedPath) {
+    return res.status(404).json({ message: 'Document file not found' });
+  }
+
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Cache-Control', 'private, no-store');
+  res.setHeader('Content-Disposition', `inline; filename="${safeFilename.replace(/"/g, '')}"`);
+  return res.sendFile(resolvedPath);
+};
+
 module.exports = {
   getSellersForAdmin,
   exportSellersForAdmin,
   getSellerDetailsForAdmin,
+  getSellerDocumentForAdmin,
   getSellerTransactionsForAdmin,
   getSellerProductsForAdmin,
   getSellerOrdersForAdmin,

@@ -17,7 +17,7 @@ import { toast } from 'react-toastify';
 import logo from '../../assets/gulit.png';
 import { adminLogout } from '../slices/adminAuthSlice';
 import { useAdminGetSellersQuery, useAdminUpdateSellerStatusMutation } from '../slices/adminApiSlice';
-import { BASE_URL } from '../../store/slices/apiSlice';
+import { openAdminSellerDocument } from '../../utils/adminDocuments';
 import AdminSidebar from '../components/AdminSidebar';
 import ThemeToggle from '../../components/ThemeToggle';
 
@@ -41,10 +41,12 @@ const sortOptions = [
   { value: 'shopName_asc', label: 'Shop A-Z' },
 ];
 
-const fileUrl = (path) => {
-  if (!path) return '';
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
-  return `${BASE_URL}/${String(path).replace(/^\/+/, '')}`;
+const handleOpenDoc = async (sellerId, docType, token) => {
+  try {
+    await openAdminSellerDocument(sellerId, docType, token);
+  } catch (err) {
+    toast.error(err.message || 'Failed to open document');
+  }
 };
 
 const currency = (value) =>
@@ -304,16 +306,16 @@ const AdminSellerReviewScreen = () => {
                             <td className="px-4 py-4 text-sm font-bold text-amber-200">{seller.pendingOrdersCount || 0}</td>
                             <td className="px-4 py-4 text-sm font-black text-emerald-200">{currency(seller.totalRevenue)}</td>
                             <td className="px-4 py-4">
-                              <div className="flex flex-col gap-1 text-xs">
-                                <a href={fileUrl(seller.kycDocuments?.idCardImage)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-cyan-300 hover:text-cyan-200">
+                              <div className="flex flex-col gap-1 text-xs items-start">
+                                <button type="button" onClick={(e) => { e.stopPropagation(); handleOpenDoc(seller._id, 'idCardImage', adminInfo?.token); }} className="text-cyan-300 hover:text-cyan-200 underline">
                                   ID
-                                </a>
-                                <a href={fileUrl(seller.kycDocuments?.merchantLicenseImage)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-cyan-300 hover:text-cyan-200">
+                                </button>
+                                <button type="button" onClick={(e) => { e.stopPropagation(); handleOpenDoc(seller._id, 'merchantLicenseImage', adminInfo?.token); }} className="text-cyan-300 hover:text-cyan-200 underline">
                                   License
-                                </a>
-                                <a href={fileUrl(seller.kycDocuments?.taxReceiptImage)} target="_blank" rel="noreferrer" onClick={(e) => e.stopPropagation()} className="text-cyan-300 hover:text-cyan-200">
+                                </button>
+                                <button type="button" onClick={(e) => { e.stopPropagation(); handleOpenDoc(seller._id, 'taxReceiptImage', adminInfo?.token); }} className="text-cyan-300 hover:text-cyan-200 underline">
                                   Tax
-                                </a>
+                                </button>
                               </div>
                             </td>
                             <td className="px-4 py-4">

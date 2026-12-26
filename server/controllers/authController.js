@@ -6,39 +6,43 @@ const { verifyGoogleCredential, normalizeNameFromEmail } = require('../utils/goo
 const { sendEmail } = require('../utils/emailService');
 
 // 🔒 Helper function to generate JWT Token
-const generateToken = (id) => {
-    return jwt.sign({ id }, process.env.JWT_SECRET, {
+const generateToken = (id, typ = 'user') => {
+    return jwt.sign({ id, typ }, process.env.JWT_SECRET, {
         expiresIn: '30d', // Token expires in 30 days
     });
 };
+
+const normalizeEmail = (email) => String(email || '').trim().toLowerCase();
 
 // @desc    Register a new user
 // @route   POST /api/users/register
 // @access  Public
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password, role, shopName } = req.body;
+        const { name, email, password } = req.body;
+        const normalizedEmail = normalizeEmail(email);
 
         // 1. Check if all fields are present
-        if (!name || !email || !password) {
+        if (!name || !normalizedEmail || !password) {
             return res.status(400).json({ message: 'Please add all fields' });
         }
 
+        if (String(password).length < 8) {
+            return res.status(400).json({ message: 'Password must be at least 8 characters' });
+        }
+
         // 2. Check if user already exists
-        const userExists = await User.findOne({ email });
+        const userExists = await User.findOne({ email: normalizedEmail });
         if (userExists) {
             return res.status(400).json({ message: 'User already exists' });
         }
 
-        const normalizedRole = role === 'admin' ? 'admin' : (role === 'seller' ? 'seller' : 'buyer');
-
-        // 4. Create the user
+        // Public self-registration is strictly restricted to buyer accounts.
         const user = await User.create({
-            name,
-            email,
+            name: String(name).trim(),
+            email: normalizedEmail,
             password,
-            role: normalizedRole,
-            sellerProfile: role === 'seller' ? { shopName } : {} 
+            role: 'buyer',
         });
 
         if (user) {
@@ -47,12 +51,15 @@ const registerUser = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role || 'buyer',
-                token: generateToken(user._id), // Send the token immediately
+                token: generateToken(user._id, 'user'), // Send the token immediately
             });
         } else {
             res.status(400).json({ message: 'Invalid user data' });
         }
     } catch (error) {
+        if (error?.code === 11000) {
+            return res.status(409).json({ message: 'User already exists' });
+        }
         console.log(error);
         res.status(500).json({ message: 'Server Error' });
     }
@@ -65,8 +72,10 @@ const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
 
+        const normalizedEmail = normalizeEmail(email);
+
         // 1. Check for user email
-        const user = await User.findOne({ email });
+        const user = await User.findOne({ email: normalizedEmail });
 
         // 2. Check password
         if (user && (await bcrypt.compare(password, user.password))) {
@@ -75,7 +84,7 @@ const loginUser = async (req, res) => {
                 name: user.name,
                 email: user.email,
                 role: user.role || 'buyer',
-                token: generateToken(user._id),
+                token: generateToken(user._id, 'user'),
             });
         } else {
             res.status(400).json({ message: 'Invalid credentials' });
@@ -115,7 +124,7 @@ const googleAuthUser = async (req, res) => {
             name: user.name,
             email: user.email,
             role: user.role || 'buyer',
-            token: generateToken(user._id),
+            token: generateToken(user._id, 'user'),
         });
     } catch (error) {
         return res.status(401).json({ message: error.message || 'Google authentication failed' });
@@ -139,7 +148,7 @@ const forgotPassword = async (req, res) => {
         return res.status(400).json({ message: 'Email is required' });
     }
 
-    const user = await User.findOne({ email });
+    const user = await User.findOne({ email: normalizeEmail(email) });
     if (!user || user.role !== 'buyer') {
         return res.json({ message: 'If the account exists, reset instructions have been sent.' });
     }
@@ -179,7 +188,8 @@ const forgotPassword = async (req, res) => {
         user.resetPasswordToken = '';
         user.resetPasswordExpires = undefined;
         await user.save();
-        return res.status(500).json({ message: `Failed to send reset email: ${error.message}` });
+        console.error('Buyer password reset email failed:', error.message);
+        return res.status(500).json({ message: 'Failed to send reset email. Please try again later.' });
     }
 
     return res.json({
@@ -197,8 +207,8 @@ const resetPassword = async (req, res) => {
     if (!token || !password) {
         return res.status(400).json({ message: 'Token and new password are required' });
     }
-    if (String(password).length < 6) {
-        return res.status(400).json({ message: 'Password must be at least 6 characters' });
+    if (String(password).length < 8) {
+        return res.status(400).json({ message: 'Password must be at least 8 characters' });
     }
 
     const hashedToken = crypto.createHash('sha256').update(token).digest('hex');
@@ -223,32 +233,42 @@ const resetPassword = async (req, res) => {
 
 
 const updateUserProfile = async (req, res) => {
-    // req.user is already there because of the 'protect' middleware
-    const user = await User.findById(req.user._id);
+    try {
+        // req.user is already there because of the 'protect' middleware
+        const user = await User.findById(req.user._id);
 
-    if (user) {
+        if (!user) {
+            return res.status(404).json({ message: 'User not found' });
+        }
+
         // Update fields OR keep existing ones
-        user.name = req.body.name || user.name;
-        user.email = req.body.email || user.email;
+        user.name = req.body.name ? String(req.body.name).trim() : user.name;
+        user.email = req.body.email ? normalizeEmail(req.body.email) : user.email;
 
         // Only hash/update password if the user actually sent a new one
         if (req.body.password) {
-            user.password = req.body.password; 
+            if (String(req.body.password).length < 8) {
+                return res.status(400).json({ message: 'Password must be at least 8 characters' });
+            }
+            user.password = req.body.password;
             // Note: Your User model's "pre-save" hook will automatically hash this!
         }
 
         const updatedUser = await user.save();
 
         // Send back the fresh data (so the frontend updates immediately)
-        res.json({
+        return res.json({
             _id: updatedUser._id,
             name: updatedUser.name,
             email: updatedUser.email,
             role: updatedUser.role || 'buyer',
         });
-    } else {
-        res.status(404);
-        throw new Error('User not found');
+    } catch (error) {
+        if (error?.code === 11000) {
+            return res.status(409).json({ message: 'Email is already in use' });
+        }
+        console.error(error);
+        return res.status(500).json({ message: 'Server Error' });
     }
 };
 

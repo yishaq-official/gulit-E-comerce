@@ -14,7 +14,7 @@ import {
   FaSync,
   FaWallet,
 } from 'react-icons/fa';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { toast } from 'react-toastify';
 import logo from '../../assets/gulit.png';
 import AdminSidebar from '../components/AdminSidebar';
@@ -29,7 +29,7 @@ import {
   useAdminGetSellerTransactionsQuery,
   useAdminUpdateSellerStatusMutation,
 } from '../slices/adminApiSlice';
-import { BASE_URL } from '../../store/slices/apiSlice';
+import { openAdminSellerDocument } from '../../utils/adminDocuments';
 
 const tabs = [
   { key: 'overview', label: 'Overview' },
@@ -40,10 +40,12 @@ const tabs = [
   { key: 'activity', label: 'Activity' },
 ];
 
-const fileUrl = (path) => {
-  if (!path) return '';
-  if (path.startsWith('http://') || path.startsWith('https://')) return path;
-  return `${BASE_URL}/${String(path).replace(/^\/+/, '')}`;
+const handleOpenDoc = async (sellerId, docType, token) => {
+  try {
+    await openAdminSellerDocument(sellerId, docType, token);
+  } catch (err) {
+    toast.error(err.message || 'Failed to open document');
+  }
 };
 
 const currency = (value) =>
@@ -57,6 +59,7 @@ const AdminSellerDetailsScreen = () => {
   const { id } = useParams();
   const navigate = useNavigate();
   const dispatch = useDispatch();
+  const { adminInfo } = useSelector((state) => state.adminAuth);
   const [activeTab, setActiveTab] = useState('overview');
   const [transactionsPage, setTransactionsPage] = useState(1);
   const [productsPage, setProductsPage] = useState(1);
@@ -395,18 +398,18 @@ const AdminSellerDetailsScreen = () => {
 
                 {activeTab === 'kyc' && (
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                    <a href={fileUrl(seller.kycDocuments?.idCardImage)} target="_blank" rel="noreferrer" className="bg-[#0f172a] border border-white/10 rounded-2xl p-5 hover:bg-white/[0.03]">
+                    <button type="button" onClick={() => handleOpenDoc(seller._id, 'idCardImage', adminInfo?.token)} className="text-left bg-[#0f172a] border border-white/10 rounded-2xl p-5 hover:bg-white/[0.03]">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Identity Document</p>
                       <p className="font-black mt-1">National ID</p>
-                    </a>
-                    <a href={fileUrl(seller.kycDocuments?.merchantLicenseImage)} target="_blank" rel="noreferrer" className="bg-[#0f172a] border border-white/10 rounded-2xl p-5 hover:bg-white/[0.03]">
+                    </button>
+                    <button type="button" onClick={() => handleOpenDoc(seller._id, 'merchantLicenseImage', adminInfo?.token)} className="text-left bg-[#0f172a] border border-white/10 rounded-2xl p-5 hover:bg-white/[0.03]">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Business Document</p>
                       <p className="font-black mt-1">Merchant License</p>
-                    </a>
-                    <a href={fileUrl(seller.kycDocuments?.taxReceiptImage)} target="_blank" rel="noreferrer" className="bg-[#0f172a] border border-white/10 rounded-2xl p-5 hover:bg-white/[0.03]">
+                    </button>
+                    <button type="button" onClick={() => handleOpenDoc(seller._id, 'taxReceiptImage', adminInfo?.token)} className="text-left bg-[#0f172a] border border-white/10 rounded-2xl p-5 hover:bg-white/[0.03]">
                       <p className="text-xs text-gray-500 uppercase tracking-wide">Tax Document</p>
                       <p className="font-black mt-1">Tax Receipt</p>
-                    </a>
+                    </button>
                   </div>
                 )}
 

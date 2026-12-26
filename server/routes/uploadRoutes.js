@@ -1,52 +1,58 @@
 const path = require('path');
+const fs = require('fs');
 const express = require('express');
 const multer = require('multer');
 const crypto = require('crypto');
+const { protectSeller } = require('../middleware/authMiddleware');
 const router = express.Router();
+
+const UPLOADS_DIR = path.join(__dirname, '..', 'uploads');
+const ALLOWED_IMAGE_EXTS = new Set(['.jpg', '.jpeg', '.png', '.webp']);
+const ALLOWED_IMAGE_MIMES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 
 // 1. Storage Configuration
 const storage = multer.diskStorage({
     destination(req, file, cb) {
-        cb(null, path.join(path.resolve(), 'uploads/')); 
+        fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+        cb(null, UPLOADS_DIR);
     },
     filename(req, file, cb) {
-        cb(null, `${file.fieldname}-${Date.now()}-${crypto.randomUUID()}${path.extname(file.originalname)}`);
+        const ext = path.extname(file.originalname).toLowerCase();
+        cb(null, `${file.fieldname}-${Date.now()}-${crypto.randomUUID()}${ext}`);
     }
 });
 
-// 2. Validate File Type (Images Only)
+// 2. Validate File Type (Strict Image Allowlist)
 function checkFileType(file, cb) {
-    const filetypes = /jpg|jpeg|png|webp/; // Added webp as it's great for e-commerce
-    const extname = filetypes.test(path.extname(file.originalname).toLowerCase());
-    const mimetype = filetypes.test(file.mimetype);
+    const ext = path.extname(file.originalname).toLowerCase();
+    const mime = String(file.mimetype || '').toLowerCase();
 
-    if (extname && mimetype) {
+    if (ALLOWED_IMAGE_EXTS.has(ext) && ALLOWED_IMAGE_MIMES.has(mime)) {
         return cb(null, true);
-    } else {
-        cb('Images only!');
     }
+    return cb(new Error('Images only! Allowed formats: JPG, PNG, WebP.'));
 }
 
-// 3. Initialize Multer
+// 3. Initialize Multer with size and file-count limits
 const upload = multer({
     storage,
+    limits: {
+        fileSize: 5 * 1024 * 1024, // 5 MB per image
+        files: 6,
+    },
     fileFilter: function(req, file, cb) {
         checkFileType(file, cb);
     }
 });
 
-// 4. The Route
-// 👇 Changed to upload.array() and 'images' (plural) with a max of 6 files
-router.post('/', upload.array('images', 6), (req, res) => {
+// 4. Protected product image upload endpoint (approved active sellers only)
+router.post('/', protectSeller, upload.array('images', 6), (req, res) => {
     if (!req.files || req.files.length === 0) {
         return res.status(400).send({ message: 'No images uploaded' });
     }
 
-    // Map through the uploaded files to construct the array of clean paths
     const imagePaths = req.files.map((file) => `/uploads/${file.filename}`);
-    
-    // Send back the array of paths so the frontend can save them in the Product DB
-    res.status(200).send(imagePaths);
+    return res.status(200).send(imagePaths);
 });
 
 module.exports = router;

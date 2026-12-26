@@ -52,8 +52,14 @@ app.use('/api/platform', platformUpdateRoutes);
 
 
 
-//MAKE THE FOLDER PUBLIC
-app.use('/uploads', express.static(path.join(__dirname, '/uploads')));
+// Block direct public access to legacy KYC documents stored inside /uploads
+const KYC_FILE_PATTERN = /^\/?(idCardImage|merchantLicenseImage|taxReceiptImage)-/i;
+app.use('/uploads', (req, res, next) => {
+    if (KYC_FILE_PATTERN.test(req.path)) {
+        return res.status(403).json({ message: 'Access denied' });
+    }
+    return next();
+}, express.static(path.join(__dirname, '/uploads')));
 
 //port listener
 app.listen(PORT, (err)=>{

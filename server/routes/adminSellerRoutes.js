@@ -6,6 +6,7 @@ const {
   getSellersForAdmin,
   exportSellersForAdmin,
   getSellerDetailsForAdmin,
+  getSellerDocumentForAdmin,
   getSellerTransactionsForAdmin,
   getSellerProductsForAdmin,
   getSellerOrdersForAdmin,
@@ -16,6 +17,7 @@ const {
 
 router.get('/', protect, admin, getSellersForAdmin);
 router.get('/export', protect, admin, exportSellersForAdmin);
+router.get('/:id/documents/:docType', protect, admin, getSellerDocumentForAdmin);
 router.get('/:id/transactions', protect, admin, getSellerTransactionsForAdmin);
 router.get('/:id/products', protect, admin, getSellerProductsForAdmin);
 router.get('/:id/orders', protect, admin, getSellerOrdersForAdmin);

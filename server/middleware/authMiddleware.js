@@ -6,41 +6,42 @@ const Seller = require('../models/sellerModel');
 const protect = async (req, res, next) => {
     let token;
 
-    // Check if header has "Bearer eyJhbGci..."
     if (
         req.headers.authorization &&
-        req.headers.authorization.startsWith('Bearer')
+        req.headers.authorization.startsWith('Bearer ')
     ) {
-        try {
-            // Get token from header (remove "Bearer " space)
-            token = req.headers.authorization.split(' ')[1];
-
-            // Verify token
-            const decoded = jwt.verify(token, process.env.JWT_SECRET);
-
-            // Get user from the token ID & attach to request
-            // .select('-password') removes the password from the data
-            req.user = await User.findById(decoded.id).select('-password');
-
-            next(); // Move to the next function
-        } catch (error) {
-            console.log(error);
-            res.status(401).json({ message: 'Not authorized, token failed' });
-        }
+        token = req.headers.authorization.split(' ')[1]?.trim();
     }
 
     if (!token) {
-        res.status(401).json({ message: 'Not authorized, no token' });
+        return res.status(401).json({ message: 'Not authorized, no token' });
+    }
+
+    try {
+        const decoded = jwt.verify(token, process.env.JWT_SECRET);
+
+        // Enforce principal-type scoping so seller tokens cannot access user/admin routes
+        if (decoded.typ !== 'user') {
+            return res.status(401).json({ message: 'Not authorized, invalid token type' });
+        }
+
+        req.user = await User.findById(decoded.id).select('-password');
+        if (!req.user) {
+            return res.status(401).json({ message: 'Not authorized, user not found' });
+        }
+
+        return next();
+    } catch (error) {
+        return res.status(401).json({ message: 'Not authorized, token failed' });
     }
 };
 
 // 👑 2. Admin Only Middleware
 const admin = (req, res, next) => {
     if (req.user && req.user.role === 'admin') {
-        next();
-    } else {
-        res.status(401).json({ message: 'Not authorized as an admin' });
+        return next();
     }
+    return res.status(403).json({ message: 'Not authorized as an admin' });
 };
 
 // 🏪 3. Seller Only Middleware
@@ -59,8 +60,8 @@ const protectSeller = async (req, res, next) => {
   let token;
 
   // 1. Look for the Bearer token in the Authorization header (from apiSlice)
-  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer')) {
-    token = req.headers.authorization.split(' ')[1];
+  if (req.headers.authorization && req.headers.authorization.startsWith('Bearer ')) {
+    token = req.headers.authorization.split(' ')[1]?.trim();
   } 
   // 2. Fallback to cookies (if you ever change your frontend auth method)
   else if (req.cookies && req.cookies.jwt) {
@@ -71,8 +72,12 @@ const protectSeller = async (req, res, next) => {
     try {
       const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
+      if (decoded.typ !== 'seller') {
+        return res.status(401).json({ message: 'Not authorized, invalid token type' });
+      }
+
       // Find the seller in the database
-      req.seller = await Seller.findById(decoded.id || decoded.userId).select('-password');
+      req.seller = await Seller.findById(decoded.id).select('-password');
 
       if (!req.seller) {
         return res.status(401).json({ message: 'Not authorized, seller not found' });
@@ -86,13 +91,12 @@ const protectSeller = async (req, res, next) => {
         return res.status(401).json({ message: 'Not authorized, account pending approval' });
       }
 
-      next();
+      return next();
     } catch (error) {
-      console.error(error);
-      res.status(401).json({ message: 'Not authorized, token failed' });
+      return res.status(401).json({ message: 'Not authorized, token failed' });
     }
   } else {
-    res.status(401).json({ message: 'Not authorized, no token provided' });
+    return res.status(401).json({ message: 'Not authorized, no token provided' });
   }
 };
 
