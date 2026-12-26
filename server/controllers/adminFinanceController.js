@@ -1,6 +1,7 @@
 const Order = require('../models/orderModel');
 const Seller = require('../models/sellerModel');
 const SellerWalletTransaction = require('../models/sellerWalletTransactionModel');
+const { escapeRegex, escapeCsv } = require('../utils/securityUtils');
 
 const FINANCE_RANGE_CONFIG = {
   '30d': { label: 'Last 30 Days', days: 30 },
@@ -119,8 +120,9 @@ const getAdminFinanceOverview = async (req, res) => {
     },
   ];
 
-  if (trimmedKeyword) {
-    const regex = new RegExp(trimmedKeyword, 'i');
+  const safeKeyword = escapeRegex(keyword);
+  if (safeKeyword) {
+    const regex = new RegExp(safeKeyword, 'i');
     txPipeline.push({
       $match: {
         $or: [{ orderIdStr: regex }, { sellerName: regex }, { sellerEmail: regex }, { buyerName: regex }],
@@ -274,14 +276,6 @@ const exportAdminFinanceReport = async (req, res) => {
   const totalMarketIncome = platformIncome + sellerIncome;
   const grossOrdersValue = Number(summary.grossOrdersValue || 0);
   const deliveryRate = paidOrdersCount > 0 ? (deliveredPaidOrdersCount / paidOrdersCount) * 100 : 0;
-
-  const escapeCsv = (value) => {
-    const text = String(value ?? '');
-    if (text.includes('"') || text.includes(',') || text.includes('\n')) {
-      return `"${text.replace(/"/g, '""')}"`;
-    }
-    return text;
-  };
 
   const summaryRows = [
     ['Report Scope', rangeConfig.label],

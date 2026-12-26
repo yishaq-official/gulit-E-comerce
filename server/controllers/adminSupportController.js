@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const SupportThread = require('../models/supportThreadModel');
 const Seller = require('../models/sellerModel');
+const { escapeRegex } = require('../utils/securityUtils');
 
 const normalize = (value) => String(value || '').trim().toLowerCase();
 
@@ -46,8 +47,9 @@ const getAdminSupportInbox = async (req, res) => {
   if (type !== 'all') {
     pipeline.push({ $match: { threadType: type } });
   }
-  if (keywordText) {
-    const regex = new RegExp(keywordText, 'i');
+  const safeKeyword = escapeRegex(keyword);
+  if (safeKeyword) {
+    const regex = new RegExp(safeKeyword, 'i');
     pipeline.push({
       $match: {
         $or: [{ threadIdStr: regex }, { subject: regex }, { sellerName: regex }, { sellerEmail: regex }, { 'lastMessage.body': regex }],

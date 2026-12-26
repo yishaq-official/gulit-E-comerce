@@ -19,12 +19,13 @@ const verifyGoogleCredential = async (credential) => {
 
   const { data } = await axios.get('https://oauth2.googleapis.com/tokeninfo', {
     params: { id_token: credential },
+    timeout: 5000,
   });
 
   if (data.aud !== googleClientId) {
     throw new Error('Google token audience mismatch');
   }
-  if (data.email_verified !== 'true') {
+  if (data.email_verified !== 'true' && data.email_verified !== true) {
     throw new Error('Google email is not verified');
   }
 

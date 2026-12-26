@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const User = require('../models/userModel');
 const Order = require('../models/orderModel');
+const { escapeRegex } = require('../utils/securityUtils');
 
 // @desc    Get users for admin management
 // @route   GET /api/admin/users
@@ -20,9 +21,9 @@ const getUsersForAdmin = async (req, res) => {
   const skip = (normalizedPage - 1) * normalizedLimit;
 
   const filter = {};
-  const trimmedKeyword = String(keyword || '').trim();
-  if (trimmedKeyword) {
-    const regex = new RegExp(trimmedKeyword, 'i');
+  const safeKeyword = escapeRegex(keyword);
+  if (safeKeyword) {
+    const regex = new RegExp(safeKeyword, 'i');
     filter.$or = [{ name: regex }, { email: regex }];
   }
   if (role !== 'all') {

@@ -7,6 +7,7 @@ const SellerWalletTransaction = require('../models/sellerWalletTransactionModel'
 const AdminSellerActivity = require('../models/adminSellerActivityModel');
 const mongoose = require('mongoose');
 const { PRIVATE_KYC_DIR, PUBLIC_UPLOADS_DIR } = require('../middleware/uploadMiddleware');
+const { escapeRegex, escapeCsv } = require('../utils/securityUtils');
 
 const ALLOWED_KYC_DOC_TYPES = new Set(['idCardImage', 'merchantLicenseImage', 'taxReceiptImage']);
 
@@ -53,10 +54,10 @@ const buildActivityFilter = ({ sellerId, action, severity, dateFrom, dateTo }) =
 
 const buildSellerListFilter = ({ status = 'all', keyword = '', category = 'all', country = 'all' }) => {
   const filter = {};
-  const trimmedKeyword = String(keyword || '').trim();
+  const safeKeyword = escapeRegex(keyword);
 
-  if (trimmedKeyword) {
-    const regex = new RegExp(trimmedKeyword, 'i');
+  if (safeKeyword) {
+    const regex = new RegExp(safeKeyword, 'i');
     filter.$or = [
       { name: regex },
       { email: regex },
@@ -446,14 +447,6 @@ const exportSellersForAdmin = async (req, res) => {
     'Created At',
   ];
 
-  const escapeCsv = (value) => {
-    const text = String(value ?? '');
-    if (text.includes('"') || text.includes(',') || text.includes('\n')) {
-      return `"${text.replace(/"/g, '""')}"`;
-    }
-    return text;
-  };
-
   const rows = sellers.map((seller) =>
     [
       seller._id,
@@ -495,6 +488,10 @@ const exportSellersForAdmin = async (req, res) => {
 const updateSellerStatusByAdmin = async (req, res) => {
   const { id } = req.params;
   const { isApproved, isActive, note = '' } = req.body;
+
+  if (!mongoose.Types.ObjectId.isValid(id)) {
+    return res.status(400).json({ message: 'Invalid seller id' });
+  }
 
   const seller = await Seller.findById(id);
   if (!seller) {
@@ -914,9 +911,9 @@ const getSellerProductsForAdmin = async (req, res) => {
   const skip = (normalizedPage - 1) * normalizedLimit;
 
   const filter = { seller: sellerId };
-  const trimmedKeyword = String(keyword || '').trim();
-  if (trimmedKeyword) {
-    const regex = new RegExp(trimmedKeyword, 'i');
+  const safeKeyword = escapeRegex(keyword);
+  if (safeKeyword) {
+    const regex = new RegExp(safeKeyword, 'i');
     filter.$or = [{ name: regex }, { category: regex }, { brand: regex }];
   }
 
@@ -1038,8 +1035,9 @@ const getSellerOrdersForAdmin = async (req, res) => {
     });
   }
 
-  if (trimmedKeyword) {
-    const regex = new RegExp(trimmedKeyword, 'i');
+  const safeKeyword = escapeRegex(keyword);
+  if (safeKeyword) {
+    const regex = new RegExp(safeKeyword, 'i');
     pipeline.push({
       $match: {
         $or: [{ orderIdStr: regex }, { buyerName: regex }, { buyerEmail: regex }],

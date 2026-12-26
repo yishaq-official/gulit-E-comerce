@@ -1,5 +1,6 @@
 const Order = require('../models/orderModel');
 const mongoose = require('mongoose');
+const { escapeRegex } = require('../utils/securityUtils');
 
 // @desc    Get orders for admin disputes queue
 // @route   GET /api/admin/orders
@@ -103,8 +104,9 @@ const getOrdersForAdmin = async (req, res) => {
     pipeline.push({ $match: { isPaid: false, createdAt: { $lte: overdue7 } } });
   }
 
-  if (trimmedKeyword) {
-    const regex = new RegExp(trimmedKeyword, 'i');
+  const safeKeyword = escapeRegex(keyword);
+  if (safeKeyword) {
+    const regex = new RegExp(safeKeyword, 'i');
     pipeline.push({
       $match: {
         $or: [{ orderIdStr: regex }, { buyerName: regex }, { buyerEmail: regex }, { sellerNames: regex }, { sellerEmails: regex }],

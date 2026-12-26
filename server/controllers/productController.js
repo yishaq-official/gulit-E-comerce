@@ -1,6 +1,7 @@
 const mongoose = require('mongoose');
 const Product = require('../models/productModel');
 const Order = require('../models/orderModel');
+const { escapeRegex } = require('../utils/securityUtils');
 
 // @desc    Fetch all products
 // @route   GET /api/products
@@ -8,14 +9,16 @@ const Order = require('../models/orderModel');
 const getProducts = async (req, res) => {
   try{
     // 1. Check if the frontend sent a search word
-    const keyword = req.query.keyword 
-        ? { name: { $regex: req.query.keyword, $options: 'i' } } // 'i' means case-insensitive
+    const safeKeyword = escapeRegex(req.query.keyword);
+    const keyword = safeKeyword
+        ? { name: { $regex: safeKeyword, $options: 'i' } }
         : {};
 
     // 2. Check if the frontend sent a category filter
-    const category = req.query.category 
-            ? { category: { $regex: req.query.category, $options: 'i' } } 
-            : {};
+    const safeCategory = escapeRegex(req.query.category);
+    const category = safeCategory
+        ? { category: { $regex: `^${safeCategory}$`, $options: 'i' } }
+        : {};
 
     // 3. Find products that match the keyword AND/OR category
     const products = await Product.find({ ...keyword, ...category });
