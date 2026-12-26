@@ -5,13 +5,23 @@ const SupportThread = require('../models/supportThreadModel');
 // @route   GET /api/sellers/support/inbox
 // @access  Private/Seller
 const getSellerSupportInbox = async (req, res) => {
-  const threads = await SupportThread.find({
+  const rawThreads = await SupportThread.find({
     $or: [{ seller: req.seller._id }, { threadType: 'broadcast' }],
   })
     .populate('messages.senderAdmin', 'name email')
     .sort({ lastMessageAt: -1 })
     .limit(120)
     .lean();
+
+  const sellerIdStr = req.seller._id.toString();
+  const threads = rawThreads.map((thread) => {
+    if (thread.threadType === 'broadcast') {
+      const hasRead = Array.isArray(thread.readBySellers)
+        && thread.readBySellers.some((id) => id.toString() === sellerIdStr);
+      return { ...thread, unreadBySeller: !hasRead };
+    }
+    return thread;
+  });
 
   const summary = {
     totalThreads: threads.length,
@@ -120,8 +130,15 @@ const markSellerSupportThreadRead = async (req, res) => {
     return res.status(403).json({ message: 'Not authorized for this thread' });
   }
 
-  thread.unreadBySeller = false;
-  await thread.save();
+  if (thread.threadType === 'broadcast') {
+    await SupportThread.updateOne(
+      { _id: thread._id },
+      { $addToSet: { readBySellers: req.seller._id } }
+    );
+  } else {
+    thread.unreadBySeller = false;
+    await thread.save();
+  }
   return res.json({ message: 'Thread marked as read', threadId: thread._id });
 };
 

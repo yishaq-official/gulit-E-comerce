@@ -22,7 +22,7 @@ const getAdminFinanceOverview = async (req, res) => {
   const now = new Date();
   const from30d = new Date(now.getTime() - 1000 * 60 * 60 * 24 * 30);
 
-  const [financialAgg, paidOrdersCount, openDisputesCount, walletsAgg, trendAgg] = await Promise.all([
+  const [financialAgg, paidOrdersCount, openDisputesCount, walletsAgg, trendItemsAgg, trendOrdersAgg] = await Promise.all([
     Order.aggregate([
       { $match: { isPaid: true } },
       { $unwind: '$orderItems' },
@@ -43,9 +43,18 @@ const getAdminFinanceOverview = async (req, res) => {
       {
         $group: {
           _id: null,
-          revenuePulse30d: { $sum: { $ifNull: ['$totalPrice', 0] } },
           platformIncome30d: { $sum: { $ifNull: ['$orderItems.platformFee', 0] } },
           sellerIncome30d: { $sum: { $ifNull: ['$orderItems.sellerRevenue', 0] } },
+        },
+      },
+    ]),
+    // Order-level sum without $unwind so totalPrice is never multiplied by item count
+    Order.aggregate([
+      { $match: { isPaid: true, paidAt: { $gte: from30d } } },
+      {
+        $group: {
+          _id: null,
+          revenuePulse30d: { $sum: { $ifNull: ['$totalPrice', 0] } },
         },
       },
     ]),
@@ -53,7 +62,13 @@ const getAdminFinanceOverview = async (req, res) => {
 
   const financial = financialAgg[0] || { platformIncome: 0, sellerIncome: 0 };
   const walletsOutstanding = walletsAgg[0]?.walletsOutstanding || 0;
-  const trend = trendAgg[0] || { revenuePulse30d: 0, platformIncome30d: 0, sellerIncome30d: 0 };
+  const trendItems = trendItemsAgg[0] || { platformIncome30d: 0, sellerIncome30d: 0 };
+  const trendOrders = trendOrdersAgg[0] || { revenuePulse30d: 0 };
+  const trend = {
+    revenuePulse30d: trendOrders.revenuePulse30d,
+    platformIncome30d: trendItems.platformIncome30d,
+    sellerIncome30d: trendItems.sellerIncome30d,
+  };
 
   const platformIncome = Number(financial.platformIncome || 0);
   const sellerIncome = Number(financial.sellerIncome || 0);
@@ -176,7 +191,7 @@ const exportAdminFinanceReport = async (req, res) => {
   const now = new Date();
   const fromDate = new Date(now.getTime() - rangeConfig.days * 24 * 60 * 60 * 1000);
 
-  const [summaryAgg, dailyAgg, paidOrdersCount, deliveredPaidOrdersCount] = await Promise.all([
+  const [summaryItemsAgg, summaryOrdersAgg, dailyItemsAgg, dailyOrdersAgg, paidOrdersCount, deliveredPaidOrdersCount] = await Promise.all([
     Order.aggregate([
       { $match: { isPaid: true, paidAt: { $gte: fromDate } } },
       { $unwind: '$orderItems' },
@@ -185,6 +200,14 @@ const exportAdminFinanceReport = async (req, res) => {
           _id: null,
           platformIncome: { $sum: { $ifNull: ['$orderItems.platformFee', 0] } },
           sellerIncome: { $sum: { $ifNull: ['$orderItems.sellerRevenue', 0] } },
+        },
+      },
+    ]),
+    Order.aggregate([
+      { $match: { isPaid: true, paidAt: { $gte: fromDate } } },
+      {
+        $group: {
+          _id: null,
           grossOrdersValue: { $sum: { $ifNull: ['$totalPrice', 0] } },
         },
       },
@@ -203,17 +226,22 @@ const exportAdminFinanceReport = async (req, res) => {
           },
           platformIncome: { $sum: { $ifNull: ['$orderItems.platformFee', 0] } },
           sellerIncome: { $sum: { $ifNull: ['$orderItems.sellerRevenue', 0] } },
-          grossOrdersValue: { $sum: { $ifNull: ['$totalPrice', 0] } },
-          paidOrdersCount: { $addToSet: '$_id' },
         },
       },
+    ]),
+    Order.aggregate([
+      { $match: { isPaid: true, paidAt: { $gte: fromDate } } },
       {
-        $project: {
-          _id: 1,
-          platformIncome: 1,
-          sellerIncome: 1,
-          grossOrdersValue: 1,
-          paidOrdersCount: { $size: '$paidOrdersCount' },
+        $group: {
+          _id: {
+            $dateToString: {
+              format: '%Y-%m-%d',
+              date: '$paidAt',
+              timezone: 'UTC',
+            },
+          },
+          grossOrdersValue: { $sum: { $ifNull: ['$totalPrice', 0] } },
+          paidOrdersCount: { $sum: 1 },
         },
       },
       { $sort: { _id: 1 } },
@@ -222,7 +250,25 @@ const exportAdminFinanceReport = async (req, res) => {
     Order.countDocuments({ isPaid: true, isDelivered: true, paidAt: { $gte: fromDate } }),
   ]);
 
-  const summary = summaryAgg[0] || { platformIncome: 0, sellerIncome: 0, grossOrdersValue: 0 };
+  const dailyItemsMap = new Map(dailyItemsAgg.map((d) => [d._id, d]));
+  const dailyAgg = dailyOrdersAgg.map((d) => {
+    const items = dailyItemsMap.get(d._id) || { platformIncome: 0, sellerIncome: 0 };
+    return {
+      _id: d._id,
+      paidOrdersCount: d.paidOrdersCount,
+      grossOrdersValue: d.grossOrdersValue,
+      platformIncome: items.platformIncome,
+      sellerIncome: items.sellerIncome,
+    };
+  });
+
+  const summaryItems = summaryItemsAgg[0] || { platformIncome: 0, sellerIncome: 0 };
+  const summaryOrders = summaryOrdersAgg[0] || { grossOrdersValue: 0 };
+  const summary = {
+    platformIncome: summaryItems.platformIncome,
+    sellerIncome: summaryItems.sellerIncome,
+    grossOrdersValue: summaryOrders.grossOrdersValue,
+  };
   const platformIncome = Number(summary.platformIncome || 0);
   const sellerIncome = Number(summary.sellerIncome || 0);
   const totalMarketIncome = platformIncome + sellerIncome;

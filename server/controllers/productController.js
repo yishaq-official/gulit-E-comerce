@@ -1,3 +1,4 @@
+const mongoose = require('mongoose');
 const Product = require('../models/productModel');
 const Order = require('../models/orderModel');
 
@@ -30,15 +31,18 @@ const getProducts = async (req, res) => {
 // @access  Public
 const getProductById = async (req, res) => {
     try {
+        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+            return res.status(400).json({ message: 'Invalid product id' });
+        }
         const product = await Product.findById(req.params.id);
 
         if (product) {
-            res.json(product);
+            return res.json(product);
         } else {
-            res.status(404).json({ message: 'Product not found' });
+            return res.status(404).json({ message: 'Product not found' });
         }
     } catch (error) {
-        res.status(500).json({ message: 'Server Error' });
+        return res.status(500).json({ message: 'Server Error' });
     }
 };
 
@@ -76,7 +80,21 @@ const createProduct = async (req, res) => {
 
 const createProductReview = async (req, res) => {
   try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid product id' });
+    }
+
     const { rating, comment } = req.body;
+    const numericRating = Number(rating);
+    const trimmedComment = String(comment || '').trim();
+
+    if (!Number.isFinite(numericRating) || numericRating < 1 || numericRating > 5) {
+      return res.status(400).json({ message: 'Rating must be between 1 and 5' });
+    }
+    if (!trimmedComment) {
+      return res.status(400).json({ message: 'Review comment is required' });
+    }
+
     const product = await Product.findById(req.params.id);
 
     if (product) {
@@ -86,7 +104,6 @@ const createProductReview = async (req, res) => {
       );
 
       if (alreadyReviewed) {
-        // 👇 Changed to return .json()
         return res.status(400).json({ message: 'You have already reviewed this product' });
       }
 
@@ -98,15 +115,14 @@ const createProductReview = async (req, res) => {
       });
 
       if (!hasBoughtAndDelivered) {
-        // 👇 Changed to return .json()
         return res.status(400).json({ message: 'You can only review products after they have been delivered to you.' });
       }
 
       // 3. Create review
       const review = {
         name: req.user.name,
-        rating: Number(rating),
-        comment,
+        rating: Math.round(numericRating),
+        comment: trimmedComment,
         user: req.user._id,
       };
 
@@ -117,13 +133,13 @@ const createProductReview = async (req, res) => {
         product.reviews.length;
 
       await product.save();
-      res.status(201).json({ message: 'Review added successfully' });
+      return res.status(201).json({ message: 'Review added successfully' });
     } else {
-      res.status(404).json({ message: 'Product not found' });
+      return res.status(404).json({ message: 'Product not found' });
     }
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: 'Server Error' });
+    return res.status(500).json({ message: 'Server Error' });
   }
 };
 

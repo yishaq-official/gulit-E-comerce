@@ -21,7 +21,7 @@ const productSchema = mongoose.Schema(
     seller: {
       type: mongoose.Schema.Types.ObjectId,
       required: true,
-      ref: 'User', // The seller
+      ref: 'Seller', // The seller
     },
     name: { 
         type: String, 
@@ -79,6 +79,9 @@ const productSchema = mongoose.Schema(
   },
   { timestamps: true }
 );
+
+productSchema.index({ seller: 1 });
+productSchema.index({ category: 1 });
 
 const Product = mongoose.model('Product', productSchema);
 module.exports = Product;

@@ -64,6 +64,12 @@ const supportThreadSchema = mongoose.Schema(
       type: Boolean,
       default: false,
     },
+    readBySellers: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Seller',
+      },
+    ],
     unreadByAdmin: {
       type: Boolean,
       default: true,

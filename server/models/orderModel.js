@@ -18,7 +18,7 @@ const orderSchema = mongoose.Schema(
           required: true,
           ref: 'Product',
         },
-        seller: { type: mongoose.Schema.Types.ObjectId, ref: 'User' }, 
+        seller: { type: mongoose.Schema.Types.ObjectId, ref: 'Seller' }, 
         platformFee: { type: Number },
         sellerRevenue: { type: Number },
       },
@@ -39,6 +39,11 @@ const orderSchema = mongoose.Schema(
       status: { type: String },
       update_time: { type: String },
       email_address: { type: String },
+    },
+    itemsPrice: {
+      type: Number,
+      required: true,
+      default: 0.0,
     },
     taxPrice: {
       type: Number,
@@ -88,6 +93,9 @@ const orderSchema = mongoose.Schema(
     timestamps: true,
   }
 );
+
+orderSchema.index({ user: 1, createdAt: -1 });
+orderSchema.index({ 'orderItems.seller': 1, createdAt: -1 });
 
 const Order = mongoose.model('Order', orderSchema);
 
