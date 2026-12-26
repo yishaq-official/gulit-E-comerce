@@ -3,7 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
 import { FaTrash, FaArrowLeft, FaShoppingBag, FaTag } from 'react-icons/fa';
 import { addToCart, removeFromCart } from '../store/slices/cartSlice';
-import { BASE_URL } from '../store/slices/apiSlice';
+import { getImageUrl } from '../utils/mediaUrl';
 
 const CartScreen = () => {
   const navigate = useNavigate();
@@ -71,7 +71,7 @@ const CartScreen = () => {
                       {/* Product Info */}
                       <div className="flex items-center gap-6 w-full md:w-auto">
                         <img 
-                          src={`${BASE_URL}${item.image}`} 
+                          src={getImageUrl(item.image)} 
                           alt={item.name} 
                           className="w-24 h-24 object-contain mix-blend-multiply p-2 rounded-2xl bg-gray-50 border border-gray-100"
                         />

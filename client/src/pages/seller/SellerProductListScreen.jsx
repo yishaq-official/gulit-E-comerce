@@ -6,6 +6,7 @@ import {
   useGetSellerProductsQuery, 
   useDeleteSellerProductMutation 
 } from '../../store/slices/sellerProductsApiSlice';
+import { getImageUrl } from '../../utils/mediaUrl';
 
 const SellerProductListScreen = () => {
   // 1. Fetch products using RTK Query
@@ -97,7 +98,7 @@ const SellerProductListScreen = () => {
                   <tr key={product._id} className="hover:bg-white/5 transition-colors group">
                     <td className="p-5">
                       <img 
-                        src={product.image} 
+                        src={getImageUrl(product.image)} 
                         alt={product.name} 
                         className="w-12 h-12 object-cover rounded-lg border border-gray-700 bg-[#0f172a]"
                       />

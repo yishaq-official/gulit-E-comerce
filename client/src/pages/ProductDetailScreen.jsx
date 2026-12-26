@@ -16,7 +16,7 @@ import {
   FaTag
 } from 'react-icons/fa'; 
 // 👇 IMPORTANT: Make sure this import path is correct for your project structure
-import { BASE_URL } from '../store/slices/apiSlice';
+import { getImageUrl } from '../utils/mediaUrl';
 
 const ProductDetailScreen = () => {
   const { id: productId } = useParams();
@@ -103,7 +103,7 @@ const ProductDetailScreen = () => {
               <div className="w-full aspect-square bg-gray-50 rounded-2xl border border-gray-100 overflow-hidden shadow-inner flex items-center justify-center">
                  {/* 👇 FIX: Ensure BASE_URL is prepended */}
                  <img 
-                   src={`${BASE_URL}${currentDisplayImage}`} 
+                   src={getImageUrl(currentDisplayImage)} 
                    alt={product.name} 
                    className="w-full h-full object-contain mix-blend-multiply p-4 transition-all duration-300"
                  />
@@ -120,7 +120,7 @@ const ProductDetailScreen = () => {
                       className={`w-16 h-16 md:w-20 md:h-20 rounded-xl border-2 overflow-hidden flex-shrink-0 transition-all bg-gray-50 ${currentDisplayImage === imgPath ? 'border-red-500 ring-2 ring-red-500/20' : 'border-gray-200 hover:border-red-300'}`}
                     >
                        {/* 👇 FIX: Ensure BASE_URL is prepended to thumbnails too */}
-                       <img src={`${BASE_URL}${imgPath}`} alt={`thumbnail ${index + 1}`} className="w-full h-full object-cover mix-blend-multiply" />
+                       <img src={getImageUrl(imgPath)} alt={`thumbnail ${index + 1}`} className="w-full h-full object-cover mix-blend-multiply" />
                     </button>
                   ))}
                 </div>

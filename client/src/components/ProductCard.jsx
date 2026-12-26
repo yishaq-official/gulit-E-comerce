@@ -4,7 +4,7 @@ import { useDispatch } from 'react-redux';
 import { addToCart } from '../store/slices/cartSlice';
 import { toast } from 'react-toastify';
 import { FaShoppingCart, FaStar } from 'react-icons/fa';
-import { BASE_URL } from '../store/slices/apiSlice';
+import { getImageUrl } from '../utils/mediaUrl';
 
 const ProductCard = ({ product }) => {
   const dispatch = useDispatch();
@@ -27,7 +27,7 @@ const ProductCard = ({ product }) => {
       {/* 🖼️ Image Section */}
       <Link to={`/product/${product._id}`} className="relative block aspect-square bg-gray-50 dark:bg-slate-900/60 overflow-hidden">
         <img 
-          src={`${BASE_URL}${product.image}`} 
+          src={getImageUrl(product.image)} 
           alt={product.name} 
           className="w-full h-full object-contain p-2 group-hover:scale-105 transition-transform duration-500 mix-blend-multiply dark:mix-blend-normal"
         />

@@ -5,7 +5,7 @@ import { useCreateReviewMutation } from '../store/slices/productsApiSlice';
 import Loader from '../components/Loader';
 import { toast } from 'react-toastify';
 import { FaMapMarkerAlt, FaCreditCard, FaShoppingBag, FaBoxOpen, FaCheckCircle, FaTimesCircle } from 'react-icons/fa';
-import { BASE_URL } from '../store/slices/apiSlice';
+import { getImageUrl } from '../utils/mediaUrl';
 
 const OrderScreen = () => {
   const { id: orderId } = useParams();
@@ -145,7 +145,7 @@ const OrderScreen = () => {
                    <div key={index} className="flex items-center justify-between border-b border-gray-50 pb-4 last:border-0">
                       <div className="flex items-start gap-4 w-full">
                          <img 
-                           src={`${BASE_URL}${item.image}`} 
+                           src={getImageUrl(item.image)} 
                            alt={item.name} 
                            className="w-16 h-16 object-cover rounded-lg" 
                          />

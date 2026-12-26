@@ -4,7 +4,7 @@ import { toast } from 'react-toastify';
 import { FaArrowLeft, FaBox, FaTruck, FaCheckCircle, FaTimesCircle, FaUser, FaMapMarkerAlt, FaSpinner } from 'react-icons/fa';
 import { useGetSellerOrderDetailsQuery, useDeliverSellerOrderMutation } from '../../store/slices/sellerProductsApiSlice';
 import Loader from '../../components/Loader';
-import { BASE_URL } from '../../store/slices/apiSlice';
+import { getImageUrl } from '../../utils/mediaUrl';
 
 const SellerOrderDetailsScreen = () => {
   const { id: orderId } = useParams();
@@ -90,7 +90,7 @@ const SellerOrderDetailsScreen = () => {
             <div className="space-y-4">
               {(order.orderItems || []).map((item, index) => (
                 <div key={index} className="flex items-center gap-4 bg-[#0f172a] p-4 rounded-2xl border border-gray-700/50">
-                  <img src={`${BASE_URL}${item.image}`} alt={item.name} className="w-16 h-16 object-contain mix-blend-multiply bg-gray-50 rounded-xl" />
+                  <img src={getImageUrl(item.image)} alt={item.name} className="w-16 h-16 object-contain mix-blend-multiply bg-gray-50 rounded-xl" />
                   <div className="flex-grow">
                     <Link to={`/product/${item.product}`} className="text-white font-bold hover:text-blue-400 transition-colors line-clamp-1">
                       {item.name}
