@@ -35,10 +35,11 @@ const PORT = process.env.PORT || 3000;
 // Trust first reverse proxy (Render/Railway/Nginx) so rate limiting uses the real client IP
 app.set('trust proxy', 1);
 
-// CORS allowlist (comma-separated CLIENT_URL env var; defaults to local Vite dev server outside production)
+// CORS allowlist (comma-separated CLIENT_URL env var; strips trailing slashes)
+const normalizeOrigin = (url) => String(url || '').trim().replace(/\/+$/, '');
 const allowedOrigins = (process.env.CLIENT_URL || (process.env.NODE_ENV === 'production' ? '' : 'http://localhost:5173'))
   .split(',')
-  .map((o) => o.trim())
+  .map(normalizeOrigin)
   .filter(Boolean);
 
 app.use(securityHeaders);
@@ -46,7 +47,7 @@ app.use(
   cors({
     origin(origin, callback) {
       if (!origin) return callback(null, true); // Allow non-browser / server-to-server requests
-      if (allowedOrigins.includes(origin)) return callback(null, true);
+      if (allowedOrigins.includes(normalizeOrigin(origin))) return callback(null, true);
       return callback(new Error('Origin not allowed by CORS'));
     },
     credentials: true,
