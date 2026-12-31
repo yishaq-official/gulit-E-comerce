@@ -63,11 +63,17 @@ const uploadLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, max: 40, mes
 
 app.use('/api/users/login', authLimiter);
 app.use('/api/users/register', authLimiter);
+app.use('/api/users/google', authLimiter);
 app.use('/api/users/forgot-password', resetLimiter);
+app.use('/api/users/reset-password', resetLimiter);
 app.use('/api/sellers/login', authLimiter);
+app.use('/api/sellers/google', authLimiter);
 app.use('/api/sellers/forgot-password', resetLimiter);
+app.use('/api/sellers/reset-password', resetLimiter);
 app.use('/api/admin/auth/login', authLimiter);
+app.use('/api/admin/auth/google', authLimiter);
 app.use('/api/admin/auth/forgot-password', resetLimiter);
+app.use('/api/admin/auth/reset-password', resetLimiter);
 app.use('/api/upload', uploadLimiter);
 
 // Routes
