@@ -217,4 +217,12 @@ describe('Source invariant regression checks', () => {
     assert.match(read('client/src/pages/PaymentScreen.jsx'), /!shippingAddress\?\.address/);
     assert.match(read('client/src/store/slices/apiSlice.js'), /'SellerOrder'/);
   });
+
+  it('QE-018: seller vacationMode, stockAutoHideWhenZero, and lowStockAlerts are enforced', () => {
+    const productSrc = read('server/controllers/productController.js');
+    assert.match(productSrc, /performanceSettings\.vacationMode/);
+    assert.match(productSrc, /performanceSettings\.stockAutoHideWhenZero/);
+    assert.match(read('server/controllers/orderController.js'), /performanceSettings\.vacationMode/);
+    assert.match(read('server/controllers/sellerController.js'), /performanceSettings\.lowStockAlerts/);
+  });
 });

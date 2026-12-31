@@ -3,6 +3,7 @@ const path = require('path');
 const Seller = require('../models/sellerModel');
 const Product = require('../models/productModel');
 const Order = require('../models/orderModel');
+const SellerSettings = require('../models/sellerSettingsModel');
 const { generateToken } = require('./authController');
 const SellerWalletTransaction = require('../models/sellerWalletTransactionModel');
 const crypto = require('crypto');
@@ -326,8 +327,9 @@ const getSellerDashboard = async (req, res) => {
     const sellerId = req.seller._id;
     const sellerIdStr = sellerId.toString();
 
-    const [seller, activeProducts, lowStockProducts, ordersAgg, recentOrdersRaw] = await Promise.all([
+    const [seller, sellerSettings, activeProducts, rawLowStockProducts, ordersAgg, recentOrdersRaw] = await Promise.all([
       Seller.findById(sellerId).select('walletBalance'),
+      SellerSettings.findOne({ seller: sellerId }).select('performanceSettings.lowStockAlerts').lean(),
       Product.countDocuments({ seller: sellerId, countInStock: { $gt: 0 } }),
       Product.countDocuments({ seller: sellerId, countInStock: { $gt: 0, $lte: 5 } }),
       Order.aggregate([
@@ -386,6 +388,9 @@ const getSellerDashboard = async (req, res) => {
         status,
       };
     });
+
+    const lowStockAlertsEnabled = sellerSettings?.performanceSettings?.lowStockAlerts !== false;
+    const lowStockProducts = lowStockAlertsEnabled ? rawLowStockProducts : 0;
 
     return res.json({
       totalSales: Number(stats.totalSales || 0),

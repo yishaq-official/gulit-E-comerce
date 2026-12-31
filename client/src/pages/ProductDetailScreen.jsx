@@ -207,12 +207,19 @@ const ProductDetailScreen = () => {
                    </div>
                  )}
 
+                 {product.shopVacationMode && (
+                   <div className="mb-4 rounded-xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-500/30 px-4 py-3 text-sm font-medium text-amber-800 dark:text-amber-200">
+                     <strong>Shop on Vacation:</strong>{' '}
+                     {product.shopAutoReplyMessage || 'This seller is temporarily paused and not accepting new orders.'}
+                   </div>
+                 )}
+
                  <button 
                    onClick={addToCartHandler}
-                   disabled={product.countInStock === 0}
+                   disabled={product.countInStock === 0 || product.shopVacationMode}
                    className="w-full bg-red-600 hover:bg-red-700 text-white py-4 rounded-xl font-black text-lg transition-all shadow-lg shadow-red-200 disabled:bg-gray-300 disabled:text-gray-500 disabled:shadow-none flex items-center justify-center gap-3"
                  >
-                   <FaShoppingCart /> {product.countInStock === 0 ? 'Currently Unavailable' : 'Add to Cart'}
+                   <FaShoppingCart /> {product.shopVacationMode ? 'Seller Currently Away' : product.countInStock === 0 ? 'Currently Unavailable' : 'Add to Cart'}
                  </button>
               </div>
             </div>

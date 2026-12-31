@@ -1,52 +1,86 @@
 const mongoose = require('mongoose');
 const Product = require('../models/productModel');
 const Order = require('../models/orderModel');
+const SellerSettings = require('../models/sellerSettingsModel');
 const { escapeRegex } = require('../utils/securityUtils');
 
-// @desc    Fetch all products
+// @desc    Fetch all products (honors seller vacationMode & stockAutoHideWhenZero)
 // @route   GET /api/products
 // @access  Public
 const getProducts = async (req, res) => {
-  try{
-    // 1. Check if the frontend sent a search word
+  try {
     const safeKeyword = escapeRegex(req.query.keyword);
     const keyword = safeKeyword
-        ? { name: { $regex: safeKeyword, $options: 'i' } }
-        : {};
+      ? { name: { $regex: safeKeyword, $options: 'i' } }
+      : {};
 
-    // 2. Check if the frontend sent a category filter
     const safeCategory = escapeRegex(req.query.category);
     const category = safeCategory
-        ? { category: { $regex: `^${safeCategory}$`, $options: 'i' } }
-        : {};
+      ? { category: { $regex: `^${safeCategory}$`, $options: 'i' } }
+      : {};
 
-    // 3. Find products that match the keyword AND/OR category
-    const products = await Product.find({ ...keyword, ...category });
-    
-    res.json(products);
-  }
-  catch (error) {
-        res.status(500).json({ message: 'Server Error', error: error.message });
+    const [vacationSettings, autoHideSettings] = await Promise.all([
+      SellerSettings.find({ 'performanceSettings.vacationMode': true }).select('seller').lean(),
+      SellerSettings.find({ 'performanceSettings.stockAutoHideWhenZero': true }).select('seller').lean(),
+    ]);
+
+    const vacationSellerIds = vacationSettings.map((s) => s.seller).filter(Boolean);
+    const autoHideSellerIds = autoHideSettings.map((s) => s.seller).filter(Boolean);
+
+    const conditions = [];
+    if (safeKeyword) conditions.push(keyword);
+    if (safeCategory) conditions.push(category);
+    if (vacationSellerIds.length > 0) {
+      conditions.push({ seller: { $nin: vacationSellerIds } });
     }
+    if (autoHideSellerIds.length > 0) {
+      conditions.push({
+        $or: [
+          { seller: { $nin: autoHideSellerIds } },
+          { countInStock: { $gt: 0 } },
+        ],
+      });
+    }
+
+    const filter = conditions.length > 0 ? { $and: conditions } : {};
+    const products = await Product.find(filter);
+
+    return res.json(products);
+  } catch (error) {
+    return res.status(500).json({ message: 'Server Error' });
+  }
 };
 // @desc    Fetch single product
 // @route   GET /api/products/:id
 // @access  Public
 const getProductById = async (req, res) => {
-    try {
-        if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
-            return res.status(400).json({ message: 'Invalid product id' });
-        }
-        const product = await Product.findById(req.params.id);
-
-        if (product) {
-            return res.json(product);
-        } else {
-            return res.status(404).json({ message: 'Product not found' });
-        }
-    } catch (error) {
-        return res.status(500).json({ message: 'Server Error' });
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({ message: 'Invalid product id' });
     }
+    const product = await Product.findById(req.params.id).lean();
+
+    if (!product) {
+      return res.status(404).json({ message: 'Product not found' });
+    }
+
+    const settings = await SellerSettings.findOne({ seller: product.seller })
+      .select('performanceSettings.vacationMode performanceSettings.autoReplyMessage')
+      .lean();
+
+    const shopVacationMode = Boolean(settings?.performanceSettings?.vacationMode);
+    const shopAutoReplyMessage = shopVacationMode
+      ? String(settings?.performanceSettings?.autoReplyMessage || '').trim()
+      : '';
+
+    return res.json({
+      ...product,
+      shopVacationMode,
+      shopAutoReplyMessage,
+    });
+  } catch (error) {
+    return res.status(500).json({ message: 'Server Error' });
+  }
 };
 
 // @desc    Create a product

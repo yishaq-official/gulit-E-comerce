@@ -452,12 +452,12 @@ const SellerSettingsScreen = () => {
             </FieldBlock>
           </div>
           <div className="mt-4 flex flex-wrap gap-4 text-gray-300">
-            <label><input type="checkbox" checked={form.paymentPayoutSettings.autoPayoutEnabled} onChange={(e) => setField('paymentPayoutSettings', 'autoPayoutEnabled', e.target.checked)} className="mr-2" />Auto Payout</label>
-            <label><input type="checkbox" checked={form.paymentPayoutSettings.taxDeductionEnabled} onChange={(e) => setField('paymentPayoutSettings', 'taxDeductionEnabled', e.target.checked)} className="mr-2" />Tax Deduction</label>
+            <label className="opacity-60 cursor-not-allowed"><input type="checkbox" disabled checked={false} className="mr-2" />Auto Payout <span className="text-[10px] uppercase tracking-wider text-amber-400 ml-1">(Coming soon)</span></label>
+            <label className="opacity-60 cursor-not-allowed"><input type="checkbox" disabled checked={false} className="mr-2" />Tax Deduction <span className="text-[10px] uppercase tracking-wider text-amber-400 ml-1">(Coming soon)</span></label>
             <label><input type="checkbox" checked={form.paymentPayoutSettings.payoutMethods.bankTransfer} onChange={(e) => setNestedField('paymentPayoutSettings', 'payoutMethods', 'bankTransfer', e.target.checked)} className="mr-2" />Bank Transfer</label>
             <label><input type="checkbox" checked={form.paymentPayoutSettings.payoutMethods.mobileMoney} onChange={(e) => setNestedField('paymentPayoutSettings', 'payoutMethods', 'mobileMoney', e.target.checked)} className="mr-2" />Mobile Money</label>
-            <label><input type="checkbox" checked={form.paymentPayoutSettings.payoutMethods.paypal} onChange={(e) => setNestedField('paymentPayoutSettings', 'payoutMethods', 'paypal', e.target.checked)} className="mr-2" />PayPal</label>
-            <label><input type="checkbox" checked={form.paymentPayoutSettings.payoutMethods.stripe} onChange={(e) => setNestedField('paymentPayoutSettings', 'payoutMethods', 'stripe', e.target.checked)} className="mr-2" />Stripe</label>
+            <label className="opacity-60 cursor-not-allowed"><input type="checkbox" disabled checked={false} className="mr-2" />PayPal <span className="text-[10px] uppercase tracking-wider text-amber-400 ml-1">(Coming soon)</span></label>
+            <label className="opacity-60 cursor-not-allowed"><input type="checkbox" disabled checked={false} className="mr-2" />Stripe <span className="text-[10px] uppercase tracking-wider text-amber-400 ml-1">(Coming soon)</span></label>
           </div>
         </section>
 
@@ -467,8 +467,8 @@ const SellerSettingsScreen = () => {
             <label><input type="checkbox" checked={form.notificationSettings.emailNewOrder} onChange={(e) => setField('notificationSettings', 'emailNewOrder', e.target.checked)} className="mr-2" />Email: New Order</label>
             <label><input type="checkbox" checked={form.notificationSettings.emailOrderCancelled} onChange={(e) => setField('notificationSettings', 'emailOrderCancelled', e.target.checked)} className="mr-2" />Email: Order Cancelled</label>
             <label><input type="checkbox" checked={form.notificationSettings.emailNewMessage} onChange={(e) => setField('notificationSettings', 'emailNewMessage', e.target.checked)} className="mr-2" />Email: New Message</label>
-            <label><input type="checkbox" checked={form.notificationSettings.smsNotifications} onChange={(e) => setField('notificationSettings', 'smsNotifications', e.target.checked)} className="mr-2" />SMS</label>
-            <label><input type="checkbox" checked={form.notificationSettings.pushNotifications} onChange={(e) => setField('notificationSettings', 'pushNotifications', e.target.checked)} className="mr-2" />Push</label>
+            <label className="opacity-60 cursor-not-allowed"><input type="checkbox" disabled checked={false} className="mr-2" />SMS <span className="text-[10px] uppercase tracking-wider text-amber-400 ml-1">(Coming soon)</span></label>
+            <label className="opacity-60 cursor-not-allowed"><input type="checkbox" disabled checked={false} className="mr-2" />Push <span className="text-[10px] uppercase tracking-wider text-amber-400 ml-1">(Coming soon)</span></label>
           </div>
         </section>
 
@@ -523,7 +523,10 @@ const SellerSettingsScreen = () => {
             </FieldBlock>
           </div>
           <div className="mt-4 flex flex-wrap gap-4 text-gray-300">
-            <label><input type="checkbox" checked={form.securitySettings.twoFactorEnabled} onChange={(e) => setField('securitySettings', 'twoFactorEnabled', e.target.checked)} className="mr-2" />Enable 2FA</label>
+            <label className="opacity-60 cursor-not-allowed" title="Two-factor authentication enforcement is not yet available">
+              <input type="checkbox" disabled checked={false} className="mr-2" />
+              Enable 2FA <span className="text-[10px] uppercase tracking-wider text-amber-400 ml-1">(Coming soon)</span>
+            </label>
             <label><input type="checkbox" checked={form.performanceSettings.vacationMode} onChange={(e) => setField('performanceSettings', 'vacationMode', e.target.checked)} className="mr-2" />Vacation Mode</label>
             <label><input type="checkbox" checked={form.performanceSettings.stockAutoHideWhenZero} onChange={(e) => setField('performanceSettings', 'stockAutoHideWhenZero', e.target.checked)} className="mr-2" />Auto-hide Out-of-stock</label>
             <label><input type="checkbox" checked={form.performanceSettings.lowStockAlerts} onChange={(e) => setField('performanceSettings', 'lowStockAlerts', e.target.checked)} className="mr-2" />Low Stock Alerts</label>

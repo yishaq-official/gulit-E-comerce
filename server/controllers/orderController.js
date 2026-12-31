@@ -103,11 +103,20 @@ const addOrderItems = async (req, res) => {
     return res.status(404).json({ message: 'One or more products were not found' });
   }
 
-  // Look up commission rate per seller (defaults to 10%)
+  // Look up commission rate and vacation mode per seller (defaults to 10%)
   const sellerIds = [...new Set(products.map((p) => p.seller?.toString()).filter(Boolean))];
   const sellerSettingsList = await SellerSettings.find({ seller: { $in: sellerIds } })
-    .select('seller adminControlled.commissionPercentage')
+    .select('seller basicShopInfo.shopName performanceSettings.vacationMode adminControlled.commissionPercentage')
     .lean();
+
+  const vacationSeller = sellerSettingsList.find((s) => s.performanceSettings?.vacationMode);
+  if (vacationSeller) {
+    const shopLabel = vacationSeller.basicShopInfo?.shopName || 'A seller in your cart';
+    return res.status(400).json({
+      message: `${shopLabel} is currently on vacation and not accepting new orders.`,
+    });
+  }
+
   const commissionMap = new Map(
     sellerSettingsList.map((s) => [
       s.seller.toString(),
